@@ -1,2 +1,54 @@
 # factory-core
+
 Model-agnostic personal software factory rules, review checklists, risk tiers, prompts, and mistake log.
+
+`factory-core` is a shared core of plain Markdown files that any coding agent can read, whichever model provider runs it. Each repository adopts it through a thin adapter that points at a pinned core version and adds only local rules, commands and gotchas. Every change goes through the same gates, arrives with an Evidence Bundle, is reviewed by risk tier, and every caught mistake feeds back into the core as a gate, a doc line or a cleanup.
+
+## Directory map
+
+```
+factory-core/
+  AGENTS.md                     # canonical rules every agent reads first
+  VERSION                       # core version, pinned by adapters
+  README.md
+  review/
+    checklist.md                # what a reviewer (agent or human) checks
+    risk-tiers.md               # low / medium / high / always-human
+    evidence-bundle.md          # what a PR must show before review
+  prompts/
+    plan.md                     # scope a crisp plan
+    implement.md                # implement the approved plan on a branch
+    fix-to-green.md             # loop until local gates and CI are green
+    review.md                   # shadow review pass
+    run-idea.md                 # end-to-end recipe across the stations
+  log/
+    mistakes.md                 # sanitized, generic mistake log
+  adapters/
+    template/
+      AGENTS.md                 # starter repo adapter with core version pin
+      PULL_REQUEST_TEMPLATE.md  # v0.1 PR template (kept for reference)
+      .github/
+        pull_request_template.md  # ready-to-copy PR template with the Evidence Bundle
+```
+
+Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
+
+## Adopting the core in a repository
+
+1. Copy `adapters/template/AGENTS.md` to the repository root and fill in the repo map, commands, gotchas and definition of done.
+2. Pin the core version in the adapter (see `VERSION`).
+3. Copy `adapters/template/.github/pull_request_template.md` to `.github/pull_request_template.md` in the repository.
+4. Make sure the repository has one local verification command that runs its gates from a clean checkout.
+5. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
+
+## Principles
+
+P1 Plain files · P2 Gates over guidance · P3 Evidence-based review · P4 One station at a time · P5 Generic core and work boundary · P6 Learn from every slip. See `AGENTS.md`.
+
+## Work boundary
+
+The core stays generic. Company code, names, paths, tickets, secrets and private investigation notes never enter it; anything that cannot leave a company stays in that company's own repositories.
+
+## Status
+
+v0.2.0 scaffolding. Shadow mode: a human reviews and signs off every PR.
