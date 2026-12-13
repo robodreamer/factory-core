@@ -11,6 +11,7 @@ Checks:
   LOG  log/mistakes.md entries follow the documented schema
   TPL  required sections exist in the PR and adapter templates
   INT  intake contract: issue form, its adapter copy and the docs that reference it
+  POL  policy text: delegated-merge rule and self-edit guard stay in place
 
 Exit code 0 when clean, 1 when any error is found. Every error is printed as
 "path:line: [CODE] message".
@@ -86,6 +87,24 @@ INTAKE_REQUIRED = {"intent", "target-repo", "scope"}
 INTAKE_TIERS = ["low", "medium", "high", "always-human"]
 # Documents that must point readers at the intake contract.
 INTAKE_REFERENCES = ["README.md", "prompts/run-idea.md", "adapters/template/AGENTS.md"]
+
+# Policy text that must not be removed silently: (file, section heading, required phrases).
+# Phrases are matched case-insensitively in the section body, outside code fences
+# and HTML comments. Loosening these rules is itself an always-human change.
+POLICY_REQUIREMENTS = [
+    ("AGENTS.md", "Workflow", ["delegated merge"]),
+    (
+        "AGENTS.md",
+        "Delegated merge",
+        ["explicit approval", "same head", "green ci", "evidence bundle", "shadow review", "identity"],
+    ),
+    (
+        "review/risk-tiers.md",
+        "Always-human triggers",
+        ["factory-core's own rules and gates", "in any repository, that loosens a gate"],
+    ),
+    ("review/risk-tiers.md", "Shadow mode policy", ["delegated merge"]),
+]
 
 
 class Report:
@@ -523,6 +542,51 @@ def check_intake(root: Path, docs: dict[Path, Doc], report: Report) -> None:
             report.add(name, 1, "INT009", f"must reference the intake contract '{INTAKE_DOC}'")
 
 
+def section_body(doc: Doc, title: str) -> str | None:
+    """Return the prose under the first heading named title (any level), or None.
+
+    The body runs until the next heading of the same or a higher level. Lines in
+    code fences and HTML comments are left out, so hidden text never counts.
+    """
+    for idx, (line_no, level, text) in enumerate(doc.headings):
+        if text.strip().lower() != title.lower():
+            continue
+        end = len(doc.lines)
+        for next_line, next_level, _ in doc.headings[idx + 1 :]:
+            if next_level <= level:
+                end = next_line - 1
+                break
+        kept = [
+            doc.lines[i]
+            for i in range(line_no, end)
+            if not doc.in_fence[i] and not doc.in_comment[i]
+        ]
+        return "\n".join(kept)
+    return None
+
+
+def check_policy(root: Path, docs: dict[Path, Doc], report: Report) -> None:
+    for name, section, phrases in POLICY_REQUIREMENTS:
+        path = root / name
+        if not path.is_file():
+            report.add(name, 1, "POL001", "required policy file is missing")
+            continue
+        doc = docs.get(path.resolve()) or Doc(root, path)
+        body = section_body(doc, section)
+        if body is None:
+            report.add(name, 1, "POL002", f"missing required policy section '{section}'")
+            continue
+        folded = re.sub(r"[*_]", "", body).lower()
+        folded = re.sub(r"\s+", " ", folded)
+        for phrase in phrases:
+            if phrase.lower() not in folded:
+                report.add(
+                    name, 1, "POL003",
+                    f"policy section '{section}' must state '{phrase}' "
+                    "(delegated-merge rule and self-edit guard, see review/risk-tiers.md)",
+                )
+
+
 def run(root: Path) -> Report:
     report = Report()
     docs = {p.resolve(): Doc(root, p) for p in find_markdown(root)}
@@ -532,6 +596,7 @@ def run(root: Path) -> Report:
     check_mistake_log(root, report)
     check_templates(root, docs, report)
     check_intake(root, docs, report)
+    check_policy(root, docs, report)
     return report
 
 

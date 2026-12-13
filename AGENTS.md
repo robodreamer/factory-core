@@ -20,7 +20,19 @@ Provider-specific files (for example a provider's own rules file or agent folder
 3. **Leave the loop green.** Run the repository's local verification command (for example `pixi run verify-agent`, `pytest`, lint, docs) and fix failures until local gates and CI are green. See `prompts/fix-to-green.md`.
 4. **Bring evidence.** Fill out every section of the PR Evidence Bundle honestly, including `Not verified`.
 5. **Shadow review.** A separate reviewer pass reads the plan, diff and evidence against `review/checklist.md` and `review/risk-tiers.md`. See `prompts/review.md`.
-6. **Human sign-off.** During shadow mode, agents never merge. The repository owner reviews every PR and decides.
+6. **Human sign-off.** During shadow mode, the repository owner reviews every PR and decides. Agents never merge on their own; an agent merges only as a delegated merge (see "Delegated merge").
+
+## Delegated merge
+
+During shadow mode an agent may merge a pull request only when the owner has asked it to merge that specific PR. A delegated merge carries out the owner's decision; it is not an agent's approval, so it is allowed for every risk tier, including `always-human`. Right before merging, the agent checks that all of these hold:
+
+1. **Explicit approval:** the owner approved merging this PR, by number, after its latest commit. The approval is recorded on the PR: the owner's own comment or review, or a comment by the agent that quotes the approval and says where and when it was given. A general go-ahead, a task description, a note in memory or an approval for another PR is not approval.
+2. **Same head:** the head commit has not changed since the approval. A new push needs a new approval.
+3. **Green CI:** every check on the head commit passed, including the commit identity gate.
+4. **Evidence Bundle:** the PR description carries all six sections, filled out (the `evidence-bundle` check passes).
+5. **Shadow review:** the newest shadow review comment on the PR approves (the `shadow-review` check passes).
+
+The agent then merges with the repository's merge method in a way that keeps the approved author and committer identity (for example, a fast-forward push from a clone configured with the allowlisted identity, not a web or API merge that stamps another committer), and deletes the branch. If any condition fails, the agent stops and reports what is missing instead of merging.
 
 ## Correction-to-gate ladder
 

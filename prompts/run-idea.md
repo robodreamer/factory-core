@@ -29,5 +29,5 @@ Ideas and bug reports that arrive outside an issue skip this station.
 3. Post the shadow review as a structured comment on the PR (format in `review/checklist.md`, section 7; `gh pr comment <number> --body-file review.md`), re-run the `shadow-review` check, and report the PR link, evidence summary, comment link and shadow verdict to Andy. A review left only in chat does not satisfy the gate.
 
 ## Station 4 — Human Sign-off & Mistake Log
-1. Wait for Andy's review and merge decision.
+1. Wait for the owner's review and merge decision. Merge only if the owner explicitly approves that PR, and only under the delegated-merge conditions in `AGENTS.md` (approval recorded on the PR, same head, green CI, 6/6 Evidence Bundle, approving shadow review).
 2. If Andy catches a miss or disagrees with the shadow review, append a sanitized entry to `factory-core/log/mistakes.md`. On a second occurrence of the same pattern, propose a deterministic gate.

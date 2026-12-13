@@ -335,6 +335,62 @@ class IntakeContractTest(FixtureCase):
         self.assert_fails("[INT007]", "'Verification'")
 
 
+class PolicyTest(FixtureCase):
+    def test_real_policy_text_passes(self):
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("POL", out)
+
+    def test_missing_delegated_merge_section_fails(self):
+        self.replace("AGENTS.md", "## Delegated merge", "## Merging")
+        self.assert_fails("AGENTS.md:1: [POL002]", "'Delegated merge'")
+
+    def test_dropped_approval_condition_fails(self):
+        self.replace("AGENTS.md", "**Explicit approval:**", "**Approval:**")
+        self.assert_fails("[POL003]", "'explicit approval'")
+
+    def test_dropped_same_head_condition_fails(self):
+        self.replace("AGENTS.md", "**Same head:**", "**Head:**")
+        self.assert_fails("[POL003]", "'same head'")
+
+    def test_workflow_must_point_to_delegated_merge(self):
+        self.replace(
+            "AGENTS.md",
+            "an agent merges only as a delegated merge (see \"Delegated merge\")",
+            "the owner merges",
+        )
+        self.assert_fails("[POL003]", "section 'Workflow'", "'delegated merge'")
+
+    def test_removed_self_edit_trigger_fails(self):
+        self.replace("review/risk-tiers.md", "factory-core's own rules and gates:", "core files:")
+        self.assert_fails("review/risk-tiers.md:1: [POL003]", "factory-core's own rules and gates")
+
+    def test_removed_loosening_trigger_fails(self):
+        self.replace("review/risk-tiers.md", "that loosens a gate:", "that changes a gate:")
+        self.assert_fails("[POL003]", "that loosens a gate'")
+
+    def test_trigger_moved_out_of_its_section_fails(self):
+        self.replace("review/risk-tiers.md", "## Always-human triggers", "## Triggers")
+        self.assert_fails("[POL002]", "'Always-human triggers'")
+
+    def test_phrase_only_in_html_comment_does_not_count(self):
+        self.replace(
+            "review/risk-tiers.md",
+            "- any change, in any repository, that loosens a gate:",
+            "<!-- any change, in any repository, that loosens a gate -->\n- any change, in any repository, that relaxes a gate:",
+        )
+        self.assert_fails("[POL003]", "that loosens a gate'")
+
+    def test_phrase_in_next_section_does_not_count(self):
+        self.replace("review/risk-tiers.md", "that loosens a gate:", "that relaxes a gate:")
+        self.append("review/risk-tiers.md", "\n## Notes\n\nAny change, in any repository, that loosens a gate.\n")
+        self.assert_fails("[POL003]", "that loosens a gate'")
+
+    def test_missing_policy_file_fails(self):
+        (self.root / "review" / "risk-tiers.md").unlink()
+        self.assert_fails("review/risk-tiers.md:1: [POL001]")
+
+
 class CliTest(unittest.TestCase):
     def test_bad_root_exits_2(self):
         code, out = run_checker(REPO / "no-such-dir")

@@ -2,7 +2,7 @@
 
 How a GitHub issue labeled `factory` enters the pipeline: how it is written, discovered, claimed, scoped, executed, reviewed and closed. The contract keeps intake predictable, so any agent can pick up the same issue the same way and two agents never work on it at once.
 
-Intake only decides *what* work starts. Everything after pickup follows `prompts/run-idea.md` and the rules in `AGENTS.md`. During shadow mode a human still reviews and merges every PR.
+Intake only decides *what* work starts. Everything after pickup follows `prompts/run-idea.md` and the rules in `AGENTS.md`. During shadow mode a human still reviews every PR and decides its merge; an agent merges only as a delegated merge (`AGENTS.md`).
 
 ## Issue schema
 
@@ -71,7 +71,7 @@ Duplicate pickup is prevented with a **claim comment**, not with extra labels, s
 | 4. Scope | Agent | Follows `prompts/plan.md` and Station 1 of `prompts/run-idea.md`: intent, files, gates, risk tier, open questions. |
 | 5. Execute | Agent | Implements on a branch and loops to green (Station 2). The PR description carries `Closes #<number>` and a full Evidence Bundle. |
 | 6. Review | Reviewer agent | Posts the structured shadow review comment (`review/checklist.md`, section 7). |
-| 7. Sign-off | Human | Reviews the PR and the shadow review, then merges or rejects. Agents never merge in shadow mode. |
+| 7. Sign-off | Human | Reviews the PR and the shadow review, then merges or rejects. Agents never merge in shadow mode except as a delegated merge the owner approved for that PR (`AGENTS.md`). |
 | 8. Close | GitHub, human | Merging the PR closes the issue through `Closes #<number>`. A rejected or abandoned issue is closed as "not planned" with a one-line reason. |
 
 Open questions found while scoping go to the issue as a comment, not into guesses in the PR.
