@@ -1,0 +1,75 @@
+name: Shadow Review
+
+# Reusable gate: fails a pull request that has no structured shadow review comment
+# from a trusted author, or whose newest shadow review blocks the merge
+# (review/checklist.md, section 7; checker: scripts/check_shadow_review.py).
+#
+# Run in this repository on pull requests, or call it from another repository
+# (see adapters/template/AGENTS.md). Callers pin both the workflow and the core
+# checkout to the same commit SHA and grant read access to pull requests.
+#
+# Re-check after posting the review: the check reads the comments live, so
+# re-run it (gh run rerun, or "Re-run jobs" in the Actions tab) or edit the PR
+# description. There is deliberately no issue_comment trigger: its check run
+# attaches to the default branch commit, not to the PR, so it could never satisfy
+# a required PR check. pull_request_target is never used, so no untrusted code
+# runs with elevated permissions.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  workflow_call:
+    inputs:
+      core-ref:
+        description: Commit SHA (or tag) of factory-core that provides scripts/check_shadow_review.py. Pin it to the same SHA as the workflow reference.
+        required: true
+        type: string
+      core-repository:
+        description: Repository that provides the checker script, as owner/name.
+        required: true
+        type: string
+      trusted-associations:
+        description: Comma separated author_association values whose shadow review comments count (OWNER, MEMBER, COLLABORATOR, ...).
+        required: false
+        type: string
+        default: OWNER,MEMBER,COLLABORATOR
+      require-head-sha:
+        description: When true, the newest shadow review must mention the PR head commit, so a push after the review needs a follow-up review.
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  shadow-review:
+    name: shadow-review
+    # Only pull requests have comments to check. A caller that triggers this on
+    # another event gets a skipped job instead of a false failure.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # actions/checkout v4.2.2, pinned to a commit SHA
+      - name: Check out the checker
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # Reusable-workflow callers pass the core repository and ref; on this
+          # repository's own pull requests the inputs are empty and the
+          # workflow falls back to the current repository and commit.
+          repository: ${{ inputs.core-repository || github.repository }}
+          ref: ${{ inputs.core-ref || github.sha }}
+          path: factory-core
+          persist-credentials: false
+      - name: Check the PR shadow review comment
+        env:
+          # Comment text is untrusted input and never reaches the shell: the
+          # checker lists the comments itself through the API with a read-only token.
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TRUSTED_ASSOCIATIONS: ${{ inputs.trusted-associations }}
+          HEAD_SHA: ${{ inputs.require-head-sha && github.event.pull_request.head.sha || '' }}
+        run: python3 factory-core/scripts/check_shadow_review.py --github --repo "$REPO" --pr "$PR_NUMBER" --trusted-associations "$TRUSTED_ASSOCIATIONS" --head-sha "$HEAD_SHA"

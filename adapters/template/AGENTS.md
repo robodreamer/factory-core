@@ -64,6 +64,56 @@ jobs:
 - A caller in another repository can use this only if the core repository allows it (for a private core, set Actions access for repositories in its settings). If it does not, copy `scripts/check_evidence_bundle.py` into this repository and run it with `--env PR_BODY` in your own workflow.
 - Make the `evidence-bundle` check required in branch protection once it has run green on a few PRs.
 
+## PR shadow review gate
+
+Every PR needs a separate shadow review posted as a comment on the PR, in the format of the core's `review/checklist.md` (section 7); a review left in chat does not count. The `factory-core` gate `scripts/check_shadow_review.py` checks this deterministically: a level 1 to 3 marker heading named `Shadow review` (or `Follow-up shadow review`), then the fields `Risk tier`, `Always-human triggers`, `Verdict` and `Findings` (and optionally `Suggested gate`), written as `**Label:** text` or as headings. Fields inside code fences, HTML comments and quotes are ignored, and only comments from trusted authors count (`author_association` `OWNER`, `MEMBER` or `COLLABORATOR` by default). The newest shadow review decides, so a follow-up review supersedes an earlier one.
+
+| Code | Meaning |
+| --- | --- |
+| `SR001` | No shadow review comment from a trusted author |
+| `SR002` | Required field is missing |
+| `SR003` | Field is empty or an unedited placeholder |
+| `SR004` | `Risk tier` does not start with `low`, `medium`, `high` or `always-human` |
+| `SR005` | `Risk tier` still lists every tier instead of choosing one |
+| `SR006` | `Risk tier` and `Always-human triggers` contradict each other |
+| `SR007` | `Verdict` is not exactly `APPROVE (shadow)` or `CHANGES REQUESTED (shadow)` |
+| `SR008` | `Verdict` is `CHANGES REQUESTED (shadow)`: the review blocks the merge |
+| `SR009` | The review does not mention the PR head commit (only with `--head-sha` or `require-head-sha`) |
+
+Run it locally (exit code 0 clean, 1 missing or blocking, 2 usage or input error):
+
+```bash
+python3 scripts/check_shadow_review.py --body-file review.md      # a draft, before posting
+gh api --paginate repos/<owner>/<repo>/issues/<number>/comments > comments.json
+python3 scripts/check_shadow_review.py --comments-file comments.json
+```
+
+To enforce it in CI, add a thin caller workflow (for example `.github/workflows/shadow-review.yml`), pinned like the Evidence Bundle caller. The caller must grant `pull-requests: read`, because the checker lists the PR comments with the job token:
+
+```yaml
+name: Shadow Review
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  shadow-review:
+    uses: <owner>/factory-core/.github/workflows/shadow-review.yml@<core-sha>
+    with:
+      core-repository: <owner>/factory-core
+      core-ref: <core-sha>
+      # optional: trusted-associations: OWNER,MEMBER,COLLABORATOR
+      # optional: require-head-sha: true   (a push after the review needs a follow-up review)
+```
+
+- The reusable workflow has read-only permissions (`contents: read`, `pull-requests: read`) and a 5-minute timeout, never checks out or runs the PR's code, and never passes comment text through the shell. It does not use `pull_request_target`.
+- The check reads the comments live. After posting the review, re-run the failed check (`gh run rerun <run-id>`, or "Re-run jobs" in the Actions tab) or edit the PR description. There is no `issue_comment` trigger: its check run would attach to the default branch, not the PR, so it could not satisfy a required check.
+- An agent that posts through a separate bot account (not the repository owner, a member or a collaborator) needs that account's `author_association` added to `trusted-associations`.
+- If the core repository does not allow cross-repository use, copy `scripts/check_shadow_review.py` and `scripts/check_evidence_bundle.py` into this repository and run the checker in your own workflow.
+- Make the `shadow-review` check required in branch protection once it has run green on a few PRs. It checks that a structured review exists and approves; the human sign-off still decides the merge.
+
 ## Repo map
 
 | Path | Purpose |
@@ -99,6 +149,7 @@ jobs:
 - [ ] Tests added or updated; bug fixes include a regression test.
 - [ ] Local verification command passes and CI is green on the latest commit.
 - [ ] PR uses the Evidence Bundle template and fills every section (the `evidence-bundle` check passes).
+- [ ] A structured shadow review is posted as a PR comment with an approving verdict (the `shadow-review` check passes).
 - [ ] Risk tier assigned per the core's `review/risk-tiers.md`, rounded up when unsure.
 - [ ] Commit author and committer emails are on this repository's `allowed_commit_emails` list.
 - [ ] No local paths, credentials, private integration details or company-specific notes committed.

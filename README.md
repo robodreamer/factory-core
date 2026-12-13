@@ -27,14 +27,17 @@ factory-core/
     check_docs.py               # docs, link, mistake-log and template checks (CI gate)
     check_commit_identity.sh    # author and committer email allowlist gate (CI gate)
     check_evidence_bundle.py    # PR Evidence Bundle gate: six sections, filled out (CI gate)
+    check_shadow_review.py      # PR shadow review gate: structured review comment, approving verdict (CI gate)
   tests/
     test_check_docs.py          # unittest suite for the checker, incl. broken fixtures
     test_check_commit_identity.py  # unittest suite for the identity gate (temporary git repos)
     test_check_evidence_bundle.py  # unittest suite for the bundle gate and its workflow
+    test_check_shadow_review.py    # unittest suite for the shadow review gate and its workflow
   .github/
     workflows/
       ci.yml                    # runs the checker and tests on pull requests and main
       evidence-bundle.yml       # reusable PR Evidence Bundle gate (workflow_call and pull_request)
+      shadow-review.yml         # reusable PR shadow review gate (workflow_call and pull_request)
   adapters/
     template/
       AGENTS.md                 # starter repo adapter with core version pin
@@ -68,7 +71,18 @@ python3 scripts/check_evidence_bundle.py --file pr_body.md
 python3 scripts/check_evidence_bundle.py --env PR_BODY
 ```
 
-Other repositories opt in through the reusable workflow; see the PR Evidence Bundle gate section in `adapters/template/AGENTS.md`.
+The PR shadow review gate checks that the PR carries a structured shadow review comment (marker heading, risk tier, always-human triggers, verdict, findings; format in `review/checklist.md`, section 7) from a trusted author, and that the newest one has an approving verdict. The `shadow-review` workflow runs it on every PR in this repository:
+
+```bash
+python3 scripts/check_shadow_review.py --body-file review.md        # check a draft before posting it
+gh api --paginate repos/<owner>/<repo>/issues/<number>/comments > comments.json
+python3 scripts/check_shadow_review.py --comments-file comments.json
+GITHUB_TOKEN="$(gh auth token)" python3 scripts/check_shadow_review.py --github --repo <owner>/<repo> --pr <number>
+```
+
+The check reads the comments live. After posting the review, re-run the failed check (`gh run rerun <run-id>`) or edit the PR description; there is no `issue_comment` trigger because its check run would attach to the default branch instead of the PR.
+
+Other repositories opt in through the reusable workflows; see the PR Evidence Bundle gate and PR shadow review gate sections in `adapters/template/AGENTS.md`.
 
 Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
 
@@ -79,7 +93,8 @@ Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared co
 3. Copy `adapters/template/.github/pull_request_template.md` to `.github/pull_request_template.md` in the repository.
 4. Make sure the repository has one local verification command that runs its gates from a clean checkout.
 5. Enforce the Evidence Bundle in CI with the reusable `evidence-bundle.yml` workflow (or run `scripts/check_evidence_bundle.py` locally).
-6. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
+6. Require the shadow review comment in CI with the reusable `shadow-review.yml` workflow (or run `scripts/check_shadow_review.py` locally).
+7. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
 
 ## Principles
 

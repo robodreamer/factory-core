@@ -19,7 +19,7 @@ Use this recipe whenever an idea, feature request, bug report, or `factory`-labe
 ## Station 3 — Evidence Bundle & Shadow Review
 1. Open a pull request using `.github/PULL_REQUEST_TEMPLATE.md` and fill out every section honestly.
 2. Run a separate shadow review pass using `review/checklist.md` and `review/risk-tiers.md` with the plan, diff, and evidence bundle.
-3. Post the shadow review comment on the PR and report the PR link, evidence summary, and shadow verdict to Andy.
+3. Post the shadow review as a structured comment on the PR (format in `review/checklist.md`, section 7; `gh pr comment <number> --body-file review.md`), re-run the `shadow-review` check, and report the PR link, evidence summary, comment link and shadow verdict to Andy. A review left only in chat does not satisfy the gate.
 
 ## Station 4 — Human Sign-off & Mistake Log
 1. Wait for Andy's review and merge decision.

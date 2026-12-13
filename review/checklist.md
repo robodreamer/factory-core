@@ -30,9 +30,43 @@ Used by both the reviewer agent (shadow mode) and human reviewers. Always read t
 - [ ] Are the diff, commit messages and PR text free of local paths, private integration details, credentials, branch-cleanup logs and customer- or company-specific notes?
 
 ## 7. Output format (shadow review)
-Post a concise review with:
-- **Risk tier:** `low` / `medium` / `high` / `always-human`, and why
-- **Always-human triggers:** none, or which ones
-- **Verdict:** `APPROVE (shadow)` / `CHANGES REQUESTED (shadow)`
-- **Findings:** concrete, file-referenced issues only (no nitpicks that belong in a linter)
-- **Suggested gate:** if a finding could repeat, name the deterministic check that would catch it next time
+Post the review as a **comment on the pull request**, never only in chat. The gate `scripts/check_shadow_review.py` (CI workflow `shadow-review.yml`) fails a PR that has no structured shadow review comment from a trusted author (repository owner, member or collaborator), or whose newest shadow review blocks the merge.
+
+A shadow review comment has:
+- **A marker heading** at level 1 to 3: `## Shadow review` (or `## Follow-up shadow review`), optionally followed by a qualifier such as `(reviewer pass, shadow mode)`.
+- **Risk tier:** starts with `low` / `medium` / `high` / `always-human`, then why
+- **Always-human triggers:** `none`, or which ones (must agree with the tier: any trigger means `always-human`)
+- **Verdict:** starts with `APPROVE (shadow)` or `CHANGES REQUESTED (shadow)`. Only an approving verdict passes the gate, and a human still decides the merge.
+- **Findings:** concrete, file-referenced issues only (no nitpicks that belong in a linter), or `none`
+- **Suggested gate:** (optional) if a finding could repeat, name the deterministic check that would catch it next time
+
+Write each field as `**Label:** text` (a list bullet is fine) or as a heading such as `### Findings`. Fields, headings and markers inside code fences, HTML comments and quotes are ignored. The newest shadow review comment decides, so after `CHANGES REQUESTED (shadow)` and a fix, post a follow-up shadow review. Comments from other authors never count.
+
+Template (placeholders in angle brackets fail the gate until replaced):
+
+```markdown
+## Shadow review (reviewer pass, shadow mode)
+
+Reviewed <plan or issue>, the diff at <commit sha> and the PR Evidence Bundle against review/checklist.md and review/risk-tiers.md.
+
+**Risk tier:** <low, medium, high or always-human>, and why
+**Always-human triggers:** <none, or which ones>
+**Verdict:** <APPROVE (shadow) or CHANGES REQUESTED (shadow)>. Human sign-off is required; the reviewer never merges.
+
+### Checklist
+<one line per section 1 to 6: pass, or what failed>
+
+### Findings
+<concrete, file-referenced findings, or none>
+
+### Suggested gate
+<deterministic check that would catch a repeat, or none>
+```
+
+Check a draft before posting it, post it, then re-run the PR check (it reads the comments live):
+
+```bash
+python3 scripts/check_shadow_review.py --body-file review.md
+gh pr comment <number> --body-file review.md
+gh run rerun <run-id>    # the failed shadow-review run
+```
