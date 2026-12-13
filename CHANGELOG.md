@@ -14,6 +14,13 @@ Which number to bump:
 
 When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
 
+## [0.4.0] - 2026-12-13
+
+Adapters declare which gates run only locally. Adopters of 0.3.0 get it by adding the `## CI parity` section to their `AGENTS.md`, updating their PR template and moving their pin.
+
+### Added
+- CI parity table in the adapter template: every gate with its command, whether it runs locally and in CI, and why a local-only gate is not in CI. Every PR reports a result line in `Gates run` for each local-only gate. The PR templates, `review/evidence-bundle.md` and `prompts/fix-to-green.md` ask for it, and `scripts/check_docs.py` requires it in the templates (FC-10, issue #17).
+
 ## [0.3.0] - 2026-12-13
 
 First release after the self-improvement sprint (FC-01 to FC-09). It adds the gates and logs below and one policy change; adopters of 0.2.0 get them by updating their pinned workflows and adapter.

@@ -9,7 +9,7 @@ Checks:
   MD   markdown hygiene (fences, trailing whitespace, headings, empty links)
   LINK internal relative links and heading anchors resolve
   LOG  log/mistakes.md entries follow the documented schema
-  TPL  required sections exist in the PR and adapter templates
+  TPL  required sections exist in the PR and adapter templates, and the CI parity text stays
   INT  intake contract: issue form, its adapter copy and the docs that reference it
   POL  policy text: delegated-merge rule and self-edit guard stay in place
   SHA  log/shadow-agreement.md rows follow the schema and the stated rate matches the rows
@@ -62,11 +62,32 @@ TEMPLATE_REQUIREMENTS = {
         "Core",
         "Repo map",
         "Quick commands",
+        "CI parity",
         "Local gotchas",
         "Local rules",
         "Definition of done",
     ],
 }
+# CI parity text that must stay (file, section, phrases, raw). Phrases are matched case-insensitively
+# after whitespace is collapsed. raw=True also reads HTML comments and code fences, because the PR
+# templates keep their guidance inside HTML comments.
+CI_PARITY_HEADER = "| gate | command | runs locally | runs in ci | why local-only |"
+TEMPLATE_PHRASES = [
+    (
+        "adapters/template/AGENTS.md",
+        "CI parity",
+        [
+            CI_PARITY_HEADER,
+            "does not run in ci is local-only",
+            "reports a result line in gates run for each local-only gate",
+        ],
+        False,
+    ),
+    ("adapters/template/AGENTS.md", "Definition of done", ["ci parity", "local-only"], False),
+    ("adapters/template/.github/pull_request_template.md", "Gates run", ["local-only", "ci parity"], True),
+    ("adapters/template/PULL_REQUEST_TEMPLATE.md", "Gates run", ["local-only", "ci parity"], True),
+    ("review/evidence-bundle.md", "Rules", ["local-only", "ci parity"], False),
+]
 # The Evidence Bundle doc embeds the same six sections inside a fenced block.
 EVIDENCE_DOC = "review/evidence-bundle.md"
 
@@ -575,11 +596,12 @@ def check_intake(root: Path, docs: dict[Path, Doc], report: Report) -> None:
             report.add(name, 1, "INT009", f"must reference the intake contract '{INTAKE_DOC}'")
 
 
-def section_body(doc: Doc, title: str) -> str | None:
+def section_body(doc: Doc, title: str, raw: bool = False) -> str | None:
     """Return the prose under the first heading named title (any level), or None.
 
     The body runs until the next heading of the same or a higher level. Lines in
-    code fences and HTML comments are left out, so hidden text never counts.
+    code fences and HTML comments are left out, so hidden text never counts,
+    unless raw is true.
     """
     for idx, (line_no, level, text) in enumerate(doc.headings):
         if text.strip().lower() != title.lower():
@@ -592,10 +614,30 @@ def section_body(doc: Doc, title: str) -> str | None:
         kept = [
             doc.lines[i]
             for i in range(line_no, end)
-            if not doc.in_fence[i] and not doc.in_comment[i]
+            if raw or (not doc.in_fence[i] and not doc.in_comment[i])
         ]
         return "\n".join(kept)
     return None
+
+
+def check_template_phrases(root: Path, docs: dict[Path, Doc], report: Report) -> None:
+    for name, section, phrases, raw in TEMPLATE_PHRASES:
+        path = root / name
+        if not path.is_file():
+            continue  # check_templates reports the missing file (TPL001)
+        doc = docs.get(path.resolve()) or Doc(root, path)
+        body = section_body(doc, section, raw=raw)
+        if body is None:
+            if section not in TEMPLATE_REQUIREMENTS.get(name, []) and section not in PR_SECTIONS:
+                report.add(name, 1, "TPL002", f"missing required section '{section}'")
+            continue  # required sections are reported by check_templates (TPL002)
+        folded = re.sub(r"\s+", " ", re.sub(r"[*_`]", "", body)).lower()
+        for phrase in phrases:
+            if phrase.lower() not in folded:
+                report.add(
+                    name, 1, "TPL003",
+                    f"section '{section}' must state '{phrase}' (CI parity: every local-only gate gets a result line)",
+                )
 
 
 def check_policy(root: Path, docs: dict[Path, Doc], report: Report) -> None:
@@ -823,6 +865,7 @@ def run(root: Path) -> Report:
     check_links(root, docs, report)
     check_mistake_log(root, report)
     check_templates(root, docs, report)
+    check_template_phrases(root, docs, report)
     check_intake(root, docs, report)
     check_policy(root, docs, report)
     check_shadow_agreement(root, report)

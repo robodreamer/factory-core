@@ -5,7 +5,7 @@
 <!-- Files and behavior, in plain words. -->
 
 ## Gates run
-<!-- Commands run and results: lint, types, tests, docs, repo-specific checks (e.g. `pixi run verify-agent`). -->
+<!-- Commands run and results: lint, types, tests, docs, repo-specific checks (e.g. `pixi run verify-agent`). Add one result line for every local-only gate in the CI parity table of AGENTS.md: the command and its result, or "not run" and why. -->
 
 ## Evidence
 <!-- Test output, sim run, plot, or screenshot that proves it works. For hardware-dependent changes, note what was and was not verified. -->

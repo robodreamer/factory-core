@@ -565,6 +565,10 @@ class ShadowAgreementTest(FixtureCase):
 
 
 class VersioningTest(FixtureCase):
+    @property
+    def version(self):
+        return (REPO / "VERSION").read_text(encoding="utf-8").strip()
+
     def set_version(self, text):
         (self.root / "VERSION").write_text(text, encoding="utf-8")
 
@@ -590,23 +594,24 @@ class VersioningTest(FixtureCase):
         self.assert_fails("[VER001]", "not a MAJOR.MINOR.PATCH version")
 
     def test_agents_header_mismatch_fails(self):
-        self.replace("AGENTS.md", "Agent Rules (v0.3.0)", "Agent Rules (v0.2.0)")
-        self.assert_fails("AGENTS.md:1: [VER002]", "says 0.2.0 but VERSION is 0.3.0")
+        self.replace("AGENTS.md", "Agent Rules (v" + self.version + ")", "Agent Rules (v0.0.1)")
+        self.assert_fails("AGENTS.md:1: [VER002]", "says 0.0.1 but VERSION is " + self.version)
 
     def test_agents_header_without_version_fails(self):
-        self.replace("AGENTS.md", "Agent Rules (v0.3.0)", "Agent Rules")
+        self.replace("AGENTS.md", "Agent Rules (v" + self.version + ")", "Agent Rules")
         self.assert_fails("AGENTS.md:1: [VER004]", "the version in the first heading")
 
     def test_adapter_pin_mismatch_fails(self):
-        self.replace("adapters/template/AGENTS.md", "v0.3.0 (synced", "v0.2.0 (synced")
+        self.replace("adapters/template/AGENTS.md", "v" + self.version + " (synced", "v0.0.1 (synced")
         self.assert_fails("adapters/template/AGENTS.md:1: [VER002]", "the core version pin")
 
     def test_readme_status_mismatch_fails(self):
-        self.replace("README.md", "v0.3.0. Shadow mode", "v0.2.0. Shadow mode")
+        self.replace("README.md", "v" + self.version + ". Shadow mode", "v0.0.1. Shadow mode")
         self.assert_fails("README.md:1: [VER002]", "the status line")
 
     def test_marker_inside_code_fence_does_not_count(self):
-        self.replace("README.md", "v0.3.0. Shadow mode", FENCE + "\nv0.3.0. Shadow mode\n" + FENCE + "\nShadow mode")
+        marker = "v" + self.version + ". Shadow mode"
+        self.replace("README.md", marker, FENCE + "\n" + marker + "\n" + FENCE + "\nShadow mode")
         self.assert_fails("README.md:1: [VER004]", "the status line")
 
     def test_missing_changelog_fails(self):
@@ -616,15 +621,15 @@ class VersioningTest(FixtureCase):
     def test_changelog_without_release_heading_fails(self):
         path = self.root / "CHANGELOG.md"
         text = path.read_text(encoding="utf-8")
-        path.write_text(text[: text.index("## [0.3.0]")], encoding="utf-8")
+        path.write_text(text[: text.index("\n## [" + self.version + "]")], encoding="utf-8")
         self.assert_fails("[VER003]", "no release heading")
 
     def test_newest_changelog_release_must_match_version(self):
-        self.replace("CHANGELOG.md", "## [0.3.0] - 2026-12-13", "## [0.2.5] - 2026-12-13")
-        self.assert_fails("[VER003]", "newest release 0.2.5 does not match VERSION 0.3.0")
+        self.replace("CHANGELOG.md", "## [" + self.version + "] - 2026-12-13", "## [99.0.0] - 2026-12-13")
+        self.assert_fails("[VER003]", "newest release 99.0.0 does not match VERSION " + self.version)
 
     def test_changelog_order_must_descend(self):
-        self.replace("CHANGELOG.md", "## [0.2.0] - 2026-12-12", "## [0.4.0] - 2026-12-12")
+        self.replace("CHANGELOG.md", "## [0.2.0] - 2026-12-12", "## [99.0.0] - 2026-12-12")
         self.assert_fails("[VER005]", "must be older than the release above it")
 
     def test_changelog_bad_date_fails(self):
@@ -701,6 +706,78 @@ class SelfImproveRecipeTest(FixtureCase):
     def test_recipe_is_linked_from_the_mistake_log_workflow(self):
         text = (self.root / "log" / "mistakes.md").read_text(encoding="utf-8")
         self.assertIn("(../prompts/self-improve.md)", text)
+
+
+class CiParityTest(FixtureCase):
+    ADAPTER = "adapters/template/AGENTS.md"
+    PR_TEMPLATE = "adapters/template/.github/pull_request_template.md"
+    LEGACY_TEMPLATE = "adapters/template/PULL_REQUEST_TEMPLATE.md"
+    HEADER = "| Gate | Command | Runs locally | Runs in CI | Why local-only |"
+
+    def test_real_templates_pass_with_no_parity_errors(self):
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("TPL", out)
+
+    def test_adapter_without_ci_parity_section_fails(self):
+        self.replace(self.ADAPTER, "## CI parity", "## Parity")
+        self.assert_fails("adapters/template/AGENTS.md:1: [TPL002]", "missing required section '## CI parity'")
+
+    def test_table_header_must_keep_all_columns(self):
+        self.replace(self.ADAPTER, self.HEADER, "| Gate | Command | Runs locally | Runs in CI |")
+        self.assert_fails("[TPL003]", "section 'CI parity' must state '" + self.HEADER.lower())
+
+    def test_table_header_inside_a_code_fence_does_not_count(self):
+        text = (self.root / self.ADAPTER).read_text(encoding="utf-8")
+        start = text.index(self.HEADER)
+        end = text.index("\n- One row per gate")
+        text = text[:start] + FENCE + "\n" + text[start:end] + "\n" + FENCE + text[end:]
+        (self.root / self.ADAPTER).write_text(text, encoding="utf-8")
+        self.assert_fails("[TPL003]", "section 'CI parity'")
+
+    def test_local_only_rule_must_stay_in_the_section(self):
+        self.replace(self.ADAPTER, "A gate that does not run in CI is **local-only**.", "A gate that does not run in CI is special.")
+        self.assert_fails("[TPL003]", "must state 'does not run in ci is local-only'")
+
+    def test_result_line_rule_must_stay_in_the_section(self):
+        self.replace(self.ADAPTER, "Every PR reports a result line in", "Every PR reports a line in")
+        self.assert_fails("[TPL003]", "must state 'reports a result line in gates run")
+
+    def test_definition_of_done_must_mention_the_table(self):
+        self.replace(
+            self.ADAPTER,
+            "- [ ] Every local-only gate in the CI parity table has a result line in",
+            "- [ ] Every gate has a result line in",
+        )
+        self.assert_fails("[TPL003]", "section 'Definition of done' must state")
+
+    def test_pr_template_gates_run_must_ask_for_local_only_gates(self):
+        self.replace(self.PR_TEMPLATE, "Add one result line for every local-only gate in the CI parity table of AGENTS.md: ", "Add a line: ")
+        self.assert_fails("adapters/template/.github/pull_request_template.md:1: [TPL003]", "section 'Gates run'")
+
+    def test_legacy_pr_template_gates_run_must_ask_for_local_only_gates(self):
+        self.replace(self.LEGACY_TEMPLATE, "local-only", "local")
+        self.assert_fails("adapters/template/PULL_REQUEST_TEMPLATE.md:1: [TPL003]", "must state 'local-only'")
+
+    def test_guidance_moved_to_another_section_does_not_count(self):
+        path = self.root / self.PR_TEMPLATE
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("local-only", "local").replace("## Not verified", "## Not verified\n<!-- local-only CI parity -->")
+        path.write_text(text, encoding="utf-8")
+        self.assert_fails("[TPL003]", "section 'Gates run'")
+
+    def test_evidence_bundle_rules_must_mention_local_only_gates(self):
+        self.replace("review/evidence-bundle.md", "reports one result line for each local-only gate", "reports each gate")
+        self.assert_fails("review/evidence-bundle.md:1: [TPL003]", "section 'Rules' must state 'local-only'")
+
+    def test_evidence_bundle_rules_section_must_exist(self):
+        self.replace("review/evidence-bundle.md", "## Rules", "## Notes")
+        self.assert_fails("review/evidence-bundle.md:1: [TPL002]", "missing required section 'Rules'")
+
+    def test_missing_pr_template_reports_only_the_missing_file(self):
+        (self.root / "adapters" / "template" / ".github" / "pull_request_template.md").unlink()
+        out = self.assert_fails("[TPL001]")
+        self.assertNotIn("TPL003", out)
 
 
 class CliTest(unittest.TestCase):

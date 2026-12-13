@@ -5,7 +5,7 @@ Copy this file to the root of a repository and fill in the placeholders. Keep it
 ## Core
 
 - Read the `factory-core` canonical rules first: `AGENTS.md`, `review/checklist.md`, `review/risk-tiers.md`, `review/evidence-bundle.md`.
-- **Core version pin:** `factory-core` v0.3.0 (synced from commit `<sha>`). Update the pin deliberately, in its own PR.
+- **Core version pin:** `factory-core` v0.4.0 (synced from commit `<sha>`). Update the pin deliberately, in its own PR.
 - **Core location:** `<path or reference where this repo reads the core>`.
 
 Provider-specific files in this repo (if any) are thin shims that point to this file and to the core.
@@ -143,6 +143,30 @@ Work enters the pipeline as an issue labeled `factory`, following the core's int
 <docs command>
 ```
 
+## CI parity
+
+A green CI run proves only the gates that run in CI. List every gate this repository runs, in CI or not, so a gate that runs only on a developer machine is declared and cannot be skipped silently.
+
+| Gate | Command | Runs locally | Runs in CI | Why local-only |
+| --- | --- | --- | --- | --- |
+| `<lint / format>` | `<command>` | yes | yes | n/a |
+| `<full simulation environment or other heavy gate>` | `<command>` | yes | no | `<cost, hardware or time, and what would move it to CI>` |
+
+- One row per gate, including the local verification command from "Quick commands". `Runs locally` and `Runs in CI` are `yes` or `no`.
+- A gate that does not run in CI is **local-only**. Its last column says why (cost, hardware, time or access) and, where possible, what would move it to CI, for example a manual or scheduled workflow (see "Cheap-by-default CI" in the core's `AGENTS.md`).
+- Every PR reports a result line in `Gates run` for each local-only gate: the command and its result, or `not run` with the reason. CI status covers the other gates. A local-only gate without a result line is a gap that the shadow review flags.
+- Keep the table current in the same PR that adds, removes or moves a gate.
+
+Example of a filled table (generic):
+
+```markdown
+| Gate | Command | Runs locally | Runs in CI | Why local-only |
+| --- | --- | --- | --- | --- |
+| Unit tests | `pytest -q` | yes | yes | n/a |
+| Lint and format | `ruff check . && ruff format --check .` | yes | no | No lint job in the PR workflow yet; add one to move it to CI |
+| Full simulation environment | `make sim-full` | yes | no | Large environment, about an hour; run manually before a release |
+```
+
 ## Local gotchas
 
 - `<repo-specific pitfall, convention or environment note>`
@@ -157,6 +181,7 @@ Work enters the pipeline as an issue labeled `factory`, following the core's int
 - [ ] The change matches the approved plan, with no scope creep.
 - [ ] Tests added or updated; bug fixes include a regression test.
 - [ ] Local verification command passes and CI is green on the latest commit.
+- [ ] Every local-only gate in the CI parity table has a result line in `Gates run`, and the table is current.
 - [ ] PR uses the Evidence Bundle template and fills every section (the `evidence-bundle` check passes).
 - [ ] A structured shadow review is posted as a PR comment with an approving verdict (the `shadow-review` check passes).
 - [ ] Risk tier assigned per the core's `review/risk-tiers.md`, rounded up when unsure.

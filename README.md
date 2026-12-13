@@ -109,7 +109,7 @@ Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared co
 1. Copy `adapters/template/AGENTS.md` to the repository root and fill in the repo map, commands, gotchas and definition of done.
 2. Pin the core version in the adapter (see `VERSION` and [CHANGELOG.md](CHANGELOG.md)) and set `allowed_commit_emails` in its Commit identity section.
 3. Copy `adapters/template/.github/pull_request_template.md` to `.github/pull_request_template.md` in the repository.
-4. Make sure the repository has one local verification command that runs its gates from a clean checkout.
+4. Make sure the repository has one local verification command that runs its gates from a clean checkout, and fill the CI parity table in its `AGENTS.md` so every gate that runs only locally is declared.
 5. Enforce the Evidence Bundle in CI with the reusable `evidence-bundle.yml` workflow (or run `scripts/check_evidence_bundle.py` locally).
 6. Require the shadow review comment in CI with the reusable `shadow-review.yml` workflow (or run `scripts/check_shadow_review.py` locally).
 7. Opt in to intake: create the `factory` label, copy `adapters/template/.github/ISSUE_TEMPLATE/factory.yml` to `.github/ISSUE_TEMPLATE/factory.yml`, and ask the owner to register the repository (see the [intake contract](intake.md)).
@@ -125,4 +125,4 @@ The core stays generic. Company code, names, paths, tickets, secrets and private
 
 ## Status
 
-v0.3.0. Shadow mode: a human reviews and signs off every PR.
+v0.4.0. Shadow mode: a human reviews and signs off every PR.

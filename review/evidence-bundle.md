@@ -35,3 +35,4 @@ What was not checked, and why.
 - Evidence means output, not assertions. "Tests pass" is weaker than the command and its result.
 - `Not verified` is expected to be honest, not empty. Hidden gaps are worse than stated ones.
 - Hardware-dependent changes must say which parts were checked only in simulation.
+- If the repository's adapter has a CI parity table, `Gates run` reports one result line for each local-only gate in it (the command and its result, or "not run" and why). CI status alone does not cover a gate that runs only locally.

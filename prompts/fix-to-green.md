@@ -8,7 +8,7 @@ Use this to loop until all local gates and CI are green, then fill out the PR Ev
 - `review/evidence-bundle.md` and the repo's PR template.
 
 ## Steps
-1. Run the repo's local verification command (for example `pixi run verify-agent`, plus lint, types, tests and docs as the repo defines).
+1. Run the repo's local verification command (for example `pixi run verify-agent`, plus lint, types, tests and docs as the repo defines), and every local-only gate listed in the CI parity table of the repo's `AGENTS.md`: CI will not run those for you.
 2. Fix failures at the root cause. Do not silence checks with ignores, skips or weakened assertions.
 3. Push, then check CI on the latest commit.
 4. If CI fails, read the failing job, reproduce it locally where possible, fix it, and repeat from step 1.
