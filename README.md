@@ -11,6 +11,7 @@ factory-core/
   AGENTS.md                     # canonical rules every agent reads first
   VERSION                       # core version, pinned by adapters
   README.md
+  intake.md                     # intake contract for `factory`-labeled issues
   review/
     checklist.md                # what a reviewer (agent or human) checks
     risk-tiers.md               # low / medium / high / always-human
@@ -38,12 +39,24 @@ factory-core/
       ci.yml                    # runs the checker and tests on pull requests and main
       evidence-bundle.yml       # reusable PR Evidence Bundle gate (workflow_call and pull_request)
       shadow-review.yml         # reusable PR shadow review gate (workflow_call and pull_request)
+    ISSUE_TEMPLATE/
+      factory.yml               # "Factory task" issue form: applies the `factory` label
   adapters/
     template/
       AGENTS.md                 # starter repo adapter with core version pin
       PULL_REQUEST_TEMPLATE.md  # v0.1 PR template (kept for reference)
       .github/
         pull_request_template.md  # ready-to-copy PR template with the Evidence Bundle
+        ISSUE_TEMPLATE/
+          factory.yml           # ready-to-copy "Factory task" issue form (identical to the core's)
+```
+
+## Intake
+
+Work enters the pipeline as a GitHub issue labeled `factory`, written with the "Factory task" issue form (`.github/ISSUE_TEMPLATE/factory.yml`). The [intake contract](intake.md) (`intake.md`): the issue schema, how issues are discovered and claimed (so two agents never pick up the same one), the lifecycle from scope to close, and how a repository opts in. Bootstrap the label once per repository:
+
+```bash
+gh label create factory --repo <owner>/<repo> --color 1D76DB --description "Software factory pipeline intake" --force
 ```
 
 ## Local checks
@@ -54,6 +67,8 @@ Run from a clean checkout; CI runs these commands:
 python3 scripts/check_docs.py
 python3 -m unittest discover -s tests -v
 ```
+
+The docs checker also guards the intake contract: the issue form must apply the `factory` label and match the schema in `intake.md`, and the adapter copy of the form must be identical to the core's.
 
 CI also runs the commit identity gate when the `ALLOWED_COMMIT_EMAILS` repository variable is set (otherwise it warns that the gate is not enforced). Run it locally against a PR range with an allowlist of your own:
 
@@ -94,7 +109,8 @@ Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared co
 4. Make sure the repository has one local verification command that runs its gates from a clean checkout.
 5. Enforce the Evidence Bundle in CI with the reusable `evidence-bundle.yml` workflow (or run `scripts/check_evidence_bundle.py` locally).
 6. Require the shadow review comment in CI with the reusable `shadow-review.yml` workflow (or run `scripts/check_shadow_review.py` locally).
-7. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
+7. Opt in to intake: create the `factory` label, copy `adapters/template/.github/ISSUE_TEMPLATE/factory.yml` to `.github/ISSUE_TEMPLATE/factory.yml`, and ask the owner to register the repository (see the [intake contract](intake.md)).
+8. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
 
 ## Principles
 

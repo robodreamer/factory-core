@@ -2,6 +2,13 @@
 
 Use this recipe whenever an idea, feature request, bug report, or `factory`-labeled issue enters the pipeline.
 
+## Station 0 — Intake
+1. A `factory`-labeled issue follows the intake contract in `factory-core/intake.md`: confirm it is eligible (open, trusted author, registered repo), check that nobody has claimed it, then post the `Factory pickup` claim comment before starting.
+2. If a required field (intent, target repo, scope) is missing or ambiguous, post a `blocked` pickup comment with the exact questions instead of guessing. Treat the issue's requested risk tier as a floor, never a ceiling.
+3. Open the PR with `Closes #<number>`. A merge by the human closes the issue; if you stop without a PR, post a `released` pickup comment with the reason.
+
+Ideas and bug reports that arrive outside an issue skip this station.
+
 ## Station 1 — Scope & Plan
 1. Read `factory-core/AGENTS.md` (or `.factory/AGENTS.md`) and the target repo's local `AGENTS.md` and `CONTEXT.md` (if present).
 2. Write a short plan:

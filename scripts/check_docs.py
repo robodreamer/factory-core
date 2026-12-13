@@ -10,6 +10,7 @@ Checks:
   LINK internal relative links and heading anchors resolve
   LOG  log/mistakes.md entries follow the documented schema
   TPL  required sections exist in the PR and adapter templates
+  INT  intake contract: issue form, its adapter copy and the docs that reference it
 
 Exit code 0 when clean, 1 when any error is found. Every error is printed as
 "path:line: [CODE] message".
@@ -65,6 +66,26 @@ TEMPLATE_REQUIREMENTS = {
 }
 # The Evidence Bundle doc embeds the same six sections inside a fenced block.
 EVIDENCE_DOC = "review/evidence-bundle.md"
+
+
+INTAKE_DOC = "intake.md"
+ISSUE_FORM = ".github/ISSUE_TEMPLATE/factory.yml"
+ADAPTER_ISSUE_FORM = "adapters/template/.github/ISSUE_TEMPLATE/factory.yml"
+INTAKE_LABEL = "factory"
+# Issue form field id -> label shown to the requester (and documented in intake.md).
+INTAKE_FIELDS = {
+    "intent": "Intent",
+    "target-repo": "Target repo",
+    "target-files": "Target files",
+    "scope": "Scope and acceptance criteria",
+    "risk-tier": "Risk tier",
+    "verification": "Verification",
+    "constraints": "Constraints and notes",
+}
+INTAKE_REQUIRED = {"intent", "target-repo", "scope"}
+INTAKE_TIERS = ["low", "medium", "high", "always-human"]
+# Documents that must point readers at the intake contract.
+INTAKE_REFERENCES = ["README.md", "prompts/run-idea.md", "adapters/template/AGENTS.md"]
 
 
 class Report:
@@ -387,6 +408,121 @@ def check_templates(root: Path, docs: dict[Path, Doc], report: Report) -> None:
             report.add(EVIDENCE_DOC, 1, "TPL002", f"Evidence Bundle is missing required section '## {section}'")
 
 
+def unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
+def parse_issue_form(text: str) -> dict:
+    """Parse the small, regular subset of GitHub issue form YAML that factory.yml uses.
+
+    Returns {"top": {key: value}, "labels": [...], "fields": [{"type", "id", "label", "required", "options"}]}.
+    Standard library only, so this is a line-based reader, not a YAML parser.
+    """
+    lines = text.split("\n")
+    top: dict[str, str] = {}
+    labels: list[str] = []
+    in_labels = False
+    body_start = None
+    for i, line in enumerate(lines):
+        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
+        if m:
+            in_labels = m.group(1) == "labels"
+            top[m.group(1)] = unquote(m.group(2))
+            if m.group(1) == "body":
+                body_start = i + 1
+                break
+            continue
+        if in_labels:
+            lm = re.match(r"^\s+-\s+(.+?)\s*$", line)
+            if lm:
+                labels.append(unquote(lm.group(1)))
+    fields: list[dict] = []
+    if body_start is not None:
+        current: dict | None = None
+        in_options = False
+        for line in lines[body_start:]:
+            tm = re.match(r"^  - type:\s*(\S+)\s*$", line)
+            if tm:
+                current = {"type": tm.group(1), "id": None, "label": None, "required": False, "options": []}
+                fields.append(current)
+                in_options = False
+                continue
+            if current is None:
+                continue
+            if re.match(r"^\s+options:\s*$", line):
+                in_options = True
+                continue
+            if in_options:
+                om = re.match(r"^\s+-\s+(.+?)\s*$", line)
+                if om:
+                    current["options"].append(unquote(om.group(1)))
+                    continue
+                in_options = False
+            for key in ("id", "label"):
+                km = re.match(r"^\s+" + key + r":\s*(.+?)\s*$", line)
+                if km and current[key] is None:
+                    current[key] = unquote(km.group(1))
+            if re.match(r"^\s+required:\s*true\s*$", line):
+                current["required"] = True
+    return {"top": top, "labels": labels, "fields": fields}
+
+
+def check_intake(root: Path, docs: dict[Path, Doc], report: Report) -> None:
+    doc_path = root / INTAKE_DOC
+    intake_doc = None
+    if not doc_path.is_file():
+        report.add(INTAKE_DOC, 1, "INT001", "required file is missing")
+    else:
+        intake_doc = docs.get(doc_path.resolve()) or Doc(root, doc_path)
+    form_texts: dict[str, str] = {}
+    for name in (ISSUE_FORM, ADAPTER_ISSUE_FORM):
+        path = root / name
+        if not path.is_file():
+            report.add(name, 1, "INT001", "required file is missing")
+        else:
+            form_texts[name] = path.read_text(encoding="utf-8")
+    for name, text in form_texts.items():
+        form = parse_issue_form(text)
+        for key in ("name", "description", "body"):
+            if key not in form["top"]:
+                report.add(name, 1, "INT002", f"issue form is missing top-level '{key}:'")
+        if INTAKE_LABEL not in form["labels"]:
+            report.add(name, 1, "INT003", f"issue form must apply the '{INTAKE_LABEL}' label under 'labels:'")
+        by_id = {f["id"]: f for f in form["fields"] if f["id"]}
+        for field_id, label in INTAKE_FIELDS.items():
+            field = by_id.get(field_id)
+            if field is None:
+                report.add(name, 1, "INT004", f"issue form is missing field id '{field_id}' ({label})")
+                continue
+            if field["label"] != label:
+                report.add(name, 1, "INT004", f"field '{field_id}' must have label '{label}', found '{field['label']}'")
+            if field_id in INTAKE_REQUIRED and not field["required"]:
+                report.add(name, 1, "INT005", f"field '{field_id}' ({label}) must be 'required: true'")
+        tier = by_id.get("risk-tier")
+        if tier is not None and tier["options"] != INTAKE_TIERS:
+            report.add(
+                name, 1, "INT006",
+                f"risk-tier options must be exactly {', '.join(INTAKE_TIERS)}; found {', '.join(tier['options']) or 'none'}",
+            )
+    if len(form_texts) == 2 and form_texts[ISSUE_FORM] != form_texts[ADAPTER_ISSUE_FORM]:
+        report.add(
+            ADAPTER_ISSUE_FORM, 1, "INT008",
+            f"adapter copy differs from {ISSUE_FORM}: keep the two files identical",
+        )
+    if intake_doc is not None:
+        body = "\n".join(l for i, l in enumerate(intake_doc.lines) if not intake_doc.in_comment[i])
+        for label in ["Title"] + list(INTAKE_FIELDS.values()):
+            if f"{TICK}{label}{TICK}" not in body:
+                report.add(INTAKE_DOC, 1, "INT007", f"intake contract does not document the field '{label}'")
+    for name in INTAKE_REFERENCES:
+        path = root / name
+        if path.is_file() and INTAKE_DOC not in path.read_text(encoding="utf-8"):
+            report.add(name, 1, "INT009", f"must reference the intake contract '{INTAKE_DOC}'")
+
+
 def run(root: Path) -> Report:
     report = Report()
     docs = {p.resolve(): Doc(root, p) for p in find_markdown(root)}
@@ -395,6 +531,7 @@ def run(root: Path) -> Report:
     check_links(root, docs, report)
     check_mistake_log(root, report)
     check_templates(root, docs, report)
+    check_intake(root, docs, report)
     return report
 
 

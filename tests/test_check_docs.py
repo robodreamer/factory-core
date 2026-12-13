@@ -237,6 +237,104 @@ class TemplateTest(FixtureCase):
         self.assert_fails("[TPL002]", "Evidence Bundle is missing required section '## Risk tier'")
 
 
+class IntakeContractTest(FixtureCase):
+    FORM = ".github/ISSUE_TEMPLATE/factory.yml"
+    ADAPTER_FORM = "adapters/template/.github/ISSUE_TEMPLATE/factory.yml"
+
+    def edit_both(self, old, new):
+        # The adapter copy must stay identical, so change both to isolate one rule.
+        self.replace(self.FORM, old, new)
+        self.replace(self.ADAPTER_FORM, old, new)
+
+    def test_form_applies_factory_label(self):
+        text = (self.root / self.FORM).read_text(encoding="utf-8")
+        self.assertIn("labels:\n  - factory\n", text)
+
+    def test_form_and_adapter_copy_are_identical_in_repo(self):
+        self.assertEqual(
+            (REPO / self.FORM).read_text(encoding="utf-8"),
+            (REPO / self.ADAPTER_FORM).read_text(encoding="utf-8"),
+        )
+
+    def test_missing_intake_doc_fails(self):
+        (self.root / "intake.md").unlink()
+        self.assert_fails("intake.md:", "[INT001]", "required file is missing")
+
+    def test_missing_form_fails(self):
+        (self.root / self.FORM).unlink()
+        self.assert_fails(self.FORM, "[INT001]")
+
+    def test_missing_adapter_form_fails(self):
+        (self.root / self.ADAPTER_FORM).unlink()
+        self.assert_fails(self.ADAPTER_FORM, "[INT001]")
+
+    def test_form_without_factory_label_fails(self):
+        self.edit_both("labels:\n  - factory\n", "labels:\n  - bug\n")
+        self.assert_fails("[INT003]", "must apply the 'factory' label")
+
+    def test_form_with_no_labels_key_fails(self):
+        self.edit_both("labels:\n  - factory\n", "")
+        self.assert_fails("[INT003]")
+
+    def test_form_missing_top_level_keys_fails(self):
+        self.edit_both("description: ", "summary: ")
+        self.assert_fails("[INT002]", "top-level 'description:'")
+
+    def test_form_missing_field_fails(self):
+        self.edit_both("    id: verification\n", "    id: checks\n")
+        self.assert_fails("[INT004]", "missing field id 'verification'")
+
+    def test_form_renamed_label_fails(self):
+        self.edit_both("      label: Target repo\n", "      label: Repository\n")
+        self.assert_fails("[INT004]", "must have label 'Target repo'", "found 'Repository'")
+
+    def test_required_field_made_optional_fails(self):
+        self.edit_both(
+            "    id: intent\n    attributes:\n      label: Intent\n      description: One or two sentences. What should this change achieve, and why?\n    validations:\n      required: true\n",
+            "    id: intent\n    attributes:\n      label: Intent\n      description: One or two sentences. What should this change achieve, and why?\n    validations:\n      required: false\n",
+        )
+        self.assert_fails("[INT005]", "'intent' (Intent) must be 'required: true'")
+
+    def test_risk_tier_options_must_match_risk_tiers(self):
+        self.edit_both("        - always-human\n", "        - critical\n")
+        self.assert_fails("[INT006]", "risk-tier options must be exactly")
+
+    def test_adapter_copy_drift_fails(self):
+        self.append(self.ADAPTER_FORM, "# local tweak\n")
+        self.assert_fails(self.ADAPTER_FORM, "[INT008]", "keep the two files identical")
+
+    def test_form_label_drift_fails(self):
+        self.edit_both("      label: Verification\n", "      label: Verification steps\n")
+        self.assert_fails("[INT004]", "must have label 'Verification'")
+
+    def test_intake_doc_missing_field_fails(self):
+        self.replace("intake.md", "| " + TICK + "Constraints and notes" + TICK + " |", "| Constraints |")
+        self.assert_fails("intake.md:", "[INT007]", "'Constraints and notes'")
+
+    def test_intake_doc_missing_title_row_fails(self):
+        self.replace("intake.md", "| " + TICK + "Title" + TICK + " |", "| Name |")
+        self.assert_fails("[INT007]", "'Title'")
+
+    def test_unreferenced_intake_doc_fails_in_each_entry_doc(self):
+        for name in ("README.md", "prompts/run-idea.md", "adapters/template/AGENTS.md"):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_text(encoding="utf-8")
+                path.write_text(original.replace("intake.md", "the-intake-doc"), encoding="utf-8")
+                code, out = run_checker(self.root)
+                path.write_text(original, encoding="utf-8")
+                self.assertEqual(code, 1, out)
+                self.assertIn(name + ":1: [INT009]", out)
+
+    def test_broken_intake_link_from_readme_fails(self):
+        self.replace("README.md", "(intake.md)", "(intakes.md)")
+        self.assert_fails("[LINK001]", "intakes.md")
+
+    def test_comment_only_field_label_does_not_count_in_intake_doc(self):
+        self.replace("intake.md", "| " + TICK + "Verification" + TICK + " |", "<!-- " + TICK + "Verification" + TICK + " --> |")
+        self.assert_fails("[INT007]", "'Verification'")
+
+
 class CliTest(unittest.TestCase):
     def test_bad_root_exits_2(self):
         code, out = run_checker(REPO / "no-such-dir")
