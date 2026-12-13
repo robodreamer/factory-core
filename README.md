@@ -24,6 +24,7 @@ factory-core/
     run-idea.md                 # end-to-end recipe across the stations
   log/
     mistakes.md                 # sanitized, generic mistake log
+    shadow-agreement.md         # shadow verdict vs human decision, per PR
   scripts/
     check_docs.py               # docs, link, mistake-log and template checks (CI gate)
     check_commit_identity.sh    # author and committer email allowlist gate (CI gate)

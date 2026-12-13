@@ -30,4 +30,5 @@ Ideas and bug reports that arrive outside an issue skip this station.
 
 ## Station 4 — Human Sign-off & Mistake Log
 1. Wait for the owner's review and merge decision. Merge only if the owner explicitly approves that PR, and only under the delegated-merge conditions in `AGENTS.md` (approval recorded on the PR, same head, green CI, 6/6 Evidence Bundle, approving shadow review).
-2. If Andy catches a miss or disagrees with the shadow review, append a sanitized entry to `factory-core/log/mistakes.md`. On a second occurrence of the same pattern, propose a deterministic gate.
+2. Record the outcome: append a row to `log/shadow-agreement.md` with the shadow verdict next to the owner's decision, and update the current rate (`prompts/review.md`, step 9).
+3. If Andy catches a miss or disagrees with the shadow review, append a sanitized entry to `factory-core/log/mistakes.md`. On a second occurrence of the same pattern, propose a deterministic gate.

@@ -391,6 +391,177 @@ class PolicyTest(FixtureCase):
         self.assert_fails("review/risk-tiers.md:1: [POL001]")
 
 
+class ShadowAgreementTest(FixtureCase):
+    LOG = "log/shadow-agreement.md"
+
+    def row(self, **overrides):
+        fields = {
+            "date": "2026-12-14",
+            "repo": "example-repo",
+            "pr": "100",
+            "shadow_verdict": "approve",
+            "shadow_risk_tier": "low",
+            "human_decision": "approved-merged",
+            "human_risk_tier": "not-recorded",
+            "agree": "yes",
+            "note": "none",
+        }
+        fields.update(overrides)
+        lines = [k + ": " + v for k, v in fields.items() if v is not None]
+        return "\n" + FENCE + "yaml\n- " + "\n  ".join(lines) + "\n" + FENCE + "\n"
+
+    def set_rate(self, agreed, total, pct):
+        text = (self.root / self.LOG).read_text(encoding="utf-8")
+        start = text.index("**Current rate:**")
+        end = text.index("\n", start)
+        new = "**Current rate:** %d of %d PRs agree (%d%%)" % (agreed, total, pct)
+        (self.root / self.LOG).write_text(text[:start] + new + text[end:], encoding="utf-8")
+
+    def test_real_log_passes_with_no_sha_errors(self):
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("SHA", out)
+
+    def test_valid_new_row_with_updated_rate_passes(self):
+        self.append(self.LOG, self.row())
+        self.set_rate(10, 10, 100)
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_disagreement_row_is_valid_and_lowers_the_rate(self):
+        self.append(self.LOG, self.row(shadow_verdict="approve", human_decision="rejected", agree="no"))
+        self.set_rate(9, 10, 90)
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_changes_requested_met_by_changes_requested_agrees(self):
+        self.append(
+            self.LOG,
+            self.row(shadow_verdict="changes-requested", human_decision="changes-requested", agree="yes"),
+        )
+        self.set_rate(10, 10, 100)
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_missing_log_file_fails(self):
+        (self.root / self.LOG).unlink()
+        self.assert_fails("log/shadow-agreement.md:1: [SHA001]")
+
+    def test_missing_threshold_section_fails(self):
+        self.replace(self.LOG, "## Threshold", "## Policy")
+        self.assert_fails("[SHA002]", "'## Threshold'")
+
+    def test_missing_entries_section_fails(self):
+        self.replace(self.LOG, "## Entries", "## Rows")
+        self.assert_fails("[SHA002]", "'## Entries'")
+
+    def test_missing_rate_section_fails(self):
+        self.replace(self.LOG, "## Current rate", "## Rate")
+        self.assert_fails("[SHA002]", "'## Current rate'")
+
+    def test_threshold_after_entries_fails(self):
+        path = self.root / self.LOG
+        text = path.read_text(encoding="utf-8")
+        start = text.index("## Threshold")
+        end = text.index("## Entry schema")
+        block = text[start:end]
+        path.write_text(text[:start] + text[end:] + "\n" + block, encoding="utf-8")
+        self.assert_fails("[SHA002]", "must come before")
+
+    def test_threshold_without_percent_fails(self):
+        self.replace(self.LOG, "- **Agreement threshold:** 90%", "- **Agreement threshold:** high")
+        self.assert_fails("[SHA003]", "Agreement threshold")
+
+    def test_threshold_out_of_range_fails(self):
+        self.replace(self.LOG, "- **Agreement threshold:** 90%", "- **Agreement threshold:** 0%")
+        self.assert_fails("[SHA003]", "Agreement threshold")
+
+    def test_minimum_sample_missing_fails(self):
+        self.replace(self.LOG, "- **Minimum sample:** 20 decided PRs", "- Sample: enough")
+        self.assert_fails("[SHA003]", "Minimum sample")
+
+    def test_missing_field_fails(self):
+        self.append(self.LOG, self.row(note=None))
+        self.assert_fails("[SHA004]", "missing required field 'note'")
+
+    def test_placeholder_field_fails(self):
+        self.append(self.LOG, self.row(note="<explain>"))
+        self.assert_fails("[SHA005]", "'note' is empty or a placeholder")
+
+    def test_unknown_field_fails(self):
+        self.append(self.LOG, self.row(reviewer="agent"))
+        self.assert_fails("[SHA006]", "unknown field 'reviewer'")
+
+    def test_duplicate_field_fails(self):
+        self.append(self.LOG, self.row() + "\n" + FENCE + "yaml\n- date: 2026-12-14\n  date: 2026-12-15\n" + FENCE + "\n")
+        self.assert_fails("[SHA006]", "duplicate field 'date'")
+
+    def test_bad_date_fails(self):
+        self.append(self.LOG, self.row(date="2026-13-40"))
+        self.assert_fails("[SHA007]", "not a valid YYYY-MM-DD date")
+
+    def test_non_numeric_pr_fails(self):
+        self.append(self.LOG, self.row(pr="abc"))
+        self.assert_fails("[SHA007]", "positive PR number")
+
+    def test_unknown_verdict_fails(self):
+        self.append(self.LOG, self.row(shadow_verdict="maybe"))
+        self.assert_fails("[SHA009]", "shadow_verdict 'maybe'")
+
+    def test_unknown_human_decision_fails(self):
+        self.append(self.LOG, self.row(human_decision="merged"))
+        self.assert_fails("[SHA009]", "human_decision 'merged'")
+
+    def test_tier_must_be_known(self):
+        self.append(self.LOG, self.row(shadow_risk_tier="not-recorded"))
+        self.assert_fails("[SHA009]", "shadow_risk_tier 'not-recorded'")
+
+    def test_agree_must_follow_the_verdicts(self):
+        self.append(self.LOG, self.row(human_decision="rejected", agree="yes"))
+        self.assert_fails("[SHA010]", "imply 'no'")
+
+    def test_agree_no_on_matching_verdicts_fails(self):
+        self.append(self.LOG, self.row(agree="no"))
+        self.assert_fails("[SHA010]", "imply 'yes'")
+
+    def test_duplicate_pr_fails(self):
+        self.append(self.LOG, self.row(repo="factory-core", pr="8"))
+        self.assert_fails("[SHA011]", "recorded more than once")
+
+    def test_stale_rate_fails(self):
+        self.append(self.LOG, self.row())
+        self.assert_fails("[SHA012]", "does not match the rows: 10 of 10 (100%)")
+
+    def test_rate_must_not_hide_a_disagreement(self):
+        self.append(self.LOG, self.row(human_decision="rejected", agree="no"))
+        self.set_rate(10, 10, 100)
+        self.assert_fails("[SHA012]", "9 of 10 (90%)")
+
+    def test_unparseable_rate_line_fails(self):
+        self.replace(self.LOG, "**Current rate:** 9 of 9 PRs agree (100%)", "**Current rate:** all good")
+        self.assert_fails("[SHA012]", "'## Current rate' must hold")
+
+    def test_malformed_row_line_fails(self):
+        self.append(self.LOG, "\n" + FENCE + "yaml\n- just a bullet\n" + FENCE + "\n")
+        self.assert_fails("[SHA008]", "malformed row line")
+
+    def test_empty_log_with_zero_rate_passes(self):
+        path = self.root / self.LOG
+        text = path.read_text(encoding="utf-8")
+        text = text[: text.index("<!-- Add new rows")] + "<!-- Add new rows at the end of this list. -->\n"
+        start = text.index("**Current rate:**")
+        end = text.index("\n", start)
+        text = text[:start] + "**Current rate:** 0 of 0 PRs agree (0%)" + text[end:]
+        path.write_text(text, encoding="utf-8")
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_entries_text_in_comment_is_not_a_row(self):
+        self.replace(self.LOG, "<!-- Add new rows at the end of this list. -->", "<!-- - date: bogus -->")
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+
 class CliTest(unittest.TestCase):
     def test_bad_root_exits_2(self):
         code, out = run_checker(REPO / "no-such-dir")

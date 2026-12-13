@@ -12,6 +12,7 @@ Checks:
   TPL  required sections exist in the PR and adapter templates
   INT  intake contract: issue form, its adapter copy and the docs that reference it
   POL  policy text: delegated-merge rule and self-edit guard stay in place
+  SHA  log/shadow-agreement.md rows follow the schema and the stated rate matches the rows
 
 Exit code 0 when clean, 1 when any error is found. Every error is printed as
 "path:line: [CODE] message".
@@ -87,6 +88,21 @@ INTAKE_REQUIRED = {"intent", "target-repo", "scope"}
 INTAKE_TIERS = ["low", "medium", "high", "always-human"]
 # Documents that must point readers at the intake contract.
 INTAKE_REFERENCES = ["README.md", "prompts/run-idea.md", "adapters/template/AGENTS.md"]
+SHADOW_LOG = "log/shadow-agreement.md"
+SHADOW_REQUIRED = [
+    "date", "repo", "pr", "shadow_verdict", "shadow_risk_tier",
+    "human_decision", "human_risk_tier", "agree", "note",
+]
+SHADOW_TIERS = {"low", "medium", "high", "always-human"}
+SHADOW_ENUMS = {
+    "shadow_verdict": {"approve", "changes-requested"},
+    "shadow_risk_tier": SHADOW_TIERS,
+    "human_decision": {"approved-merged", "changes-requested", "rejected"},
+    "human_risk_tier": SHADOW_TIERS | {"not-recorded"},
+    "agree": {"yes", "no"},
+}
+SHADOW_RATE_RE = re.compile(r"^\*\*Current rate:\*\*\s*(\d+) of (\d+) PRs agree \((\d+)%\)\s*$")
+
 
 # Policy text that must not be removed silently: (file, section heading, required phrases).
 # Phrases are matched case-insensitively in the section body, outside code fences
@@ -587,6 +603,125 @@ def check_policy(root: Path, docs: dict[Path, Doc], report: Report) -> None:
                 )
 
 
+def shadow_agrees(entry: dict[str, str]) -> bool:
+    """The agreement rule: approve meets approved-merged; changes-requested meets
+    changes-requested or rejected."""
+    verdict, decision = entry.get("shadow_verdict"), entry.get("human_decision")
+    if verdict == "approve":
+        return decision == "approved-merged"
+    return verdict == "changes-requested" and decision in {"changes-requested", "rejected"}
+
+
+def check_shadow_agreement(root: Path, report: Report) -> None:
+    path = root / SHADOW_LOG
+    if not path.is_file():
+        report.add(SHADOW_LOG, 1, "SHA001", "required file is missing")
+        return
+    lines = path.read_text(encoding="utf-8").split("\n")
+    in_fence = scan_fences(lines)[0]
+
+    def heading_index(title: str) -> int | None:
+        for i, line in enumerate(lines):
+            if not in_fence[i] and re.match(r"^##\s+" + re.escape(title) + r"\s*$", line):
+                return i
+        return None
+
+    entries_idx = heading_index("Entries")
+    threshold_idx = heading_index("Threshold")
+    rate_idx = heading_index("Current rate")
+    for title, idx in (("Threshold", threshold_idx), ("Current rate", rate_idx), ("Entries", entries_idx)):
+        if idx is None:
+            report.add(SHADOW_LOG, 1, "SHA002", f"missing required '## {title}' section")
+    if entries_idx is None or threshold_idx is None or rate_idx is None:
+        return
+    if threshold_idx > entries_idx:
+        report.add(
+            SHADOW_LOG, threshold_idx + 1, "SHA002",
+            "'## Threshold' must come before '## Entries': fix the threshold before any row",
+        )
+    section = "\n".join(l for i, l in enumerate(lines[threshold_idx + 1 :], threshold_idx + 1) if not in_fence[i])
+    threshold = re.search(r"^- \*\*Agreement threshold:\*\*\s*(\d+)%\s*$", section, re.M)
+    sample = re.search(r"^- \*\*Minimum sample:\*\*\s*(\d+) decided PRs\s*$", section, re.M)
+    if not threshold or not 1 <= int(threshold.group(1)) <= 100:
+        report.add(
+            SHADOW_LOG, threshold_idx + 1, "SHA003",
+            "'## Threshold' must state '- **Agreement threshold:** <1-100>%'",
+        )
+    if not sample or int(sample.group(1)) < 1:
+        report.add(
+            SHADOW_LOG, threshold_idx + 1, "SHA003",
+            "'## Threshold' must state '- **Minimum sample:** <n> decided PRs'",
+        )
+
+    malformed: list[tuple[int, str]] = []
+    parsed = parse_entries(lines, entries_idx + 1, malformed)
+    for line_no, text in malformed:
+        report.add(SHADOW_LOG, line_no, "SHA008", f"malformed row line '{text}': expected '- key: value' (see the entry schema)")
+    seen: set[tuple[str, str]] = set()
+    for line_no, entry in parsed:
+        label = f"{entry.get('repo', '?')}#{entry.get('pr', '?')}"
+        for key in SHADOW_REQUIRED:
+            if key not in entry:
+                report.add(SHADOW_LOG, line_no, "SHA004", f"row '{label}': missing required field '{key}'")
+            elif not entry[key] or entry[key].startswith("<"):
+                report.add(SHADOW_LOG, line_no, "SHA005", f"row '{label}': field '{key}' is empty or a placeholder")
+        for key in entry:
+            if key.endswith("#dup"):
+                report.add(SHADOW_LOG, line_no, "SHA006", f"row '{label}': duplicate field '{key[:-4]}'")
+            elif key not in SHADOW_REQUIRED:
+                report.add(SHADOW_LOG, line_no, "SHA006", f"row '{label}': unknown field '{key}'")
+        date = entry.get("date", "")
+        if date and not date.startswith("<"):
+            try:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                    raise ValueError(date)
+                datetime.date.fromisoformat(date)
+            except ValueError:
+                report.add(SHADOW_LOG, line_no, "SHA007", f"row '{label}': date '{date}' is not a valid YYYY-MM-DD date")
+        pr = entry.get("pr", "")
+        if pr and not pr.startswith("<") and not re.fullmatch(r"[1-9]\d*", pr):
+            report.add(SHADOW_LOG, line_no, "SHA007", f"row '{label}': pr '{pr}' must be a positive PR number")
+        for key, allowed in SHADOW_ENUMS.items():
+            value = entry.get(key)
+            if value and not value.startswith("<") and value not in allowed:
+                report.add(
+                    SHADOW_LOG, line_no, "SHA009",
+                    f"row '{label}': {key} '{value}' must be one of: {', '.join(sorted(allowed))}",
+                )
+        if all(entry.get(k) in SHADOW_ENUMS[k] for k in ("shadow_verdict", "human_decision", "agree")):
+            expected = "yes" if shadow_agrees(entry) else "no"
+            if entry["agree"] != expected:
+                report.add(
+                    SHADOW_LOG, line_no, "SHA010",
+                    f"row '{label}': agree is '{entry['agree']}' but the verdicts imply '{expected}'",
+                )
+        key = (entry.get("repo", ""), entry.get("pr", ""))
+        if key in seen:
+            report.add(SHADOW_LOG, line_no, "SHA011", f"row '{label}': PR is recorded more than once")
+        seen.add(key)
+
+    total = len(parsed)
+    agreed = sum(1 for _, e in parsed if shadow_agrees(e))
+    rate_line = next(
+        ((i, SHADOW_RATE_RE.match(l.strip())) for i, l in enumerate(lines[rate_idx + 1 : entries_idx], rate_idx + 1)
+         if not in_fence[i] and l.strip().startswith("**Current rate:**")),
+        None,
+    )
+    if rate_line is None or rate_line[1] is None:
+        report.add(
+            SHADOW_LOG, rate_idx + 1, "SHA012",
+            "'## Current rate' must hold '**Current rate:** <n> of <m> PRs agree (<p>%)'",
+        )
+    else:
+        n, m, pct = (int(x) for x in rate_line[1].groups())
+        expected_pct = round(100 * agreed / total) if total else 0
+        if (n, m, pct) != (agreed, total, expected_pct):
+            report.add(
+                SHADOW_LOG, rate_line[0] + 1, "SHA012",
+                f"stated rate '{n} of {m} ({pct}%)' does not match the rows: {agreed} of {total} ({expected_pct}%)",
+            )
+
+
 def run(root: Path) -> Report:
     report = Report()
     docs = {p.resolve(): Doc(root, p) for p in find_markdown(root)}
@@ -597,6 +732,7 @@ def run(root: Path) -> Report:
     check_templates(root, docs, report)
     check_intake(root, docs, report)
     check_policy(root, docs, report)
+    check_shadow_agreement(root, report)
     return report
 
 
