@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to `factory-core`, newest first. Adopting repositories pin a version from `VERSION` (see `adapters/template/AGENTS.md`).
+
+## Versioning
+
+Versions are `MAJOR.MINOR.PATCH` and live in `VERSION`. These must always agree, and `scripts/check_docs.py` fails when they do not (codes `VER001` to `VER006`): `VERSION`, the version in the first heading of `AGENTS.md`, the newest release heading in this file, the core version pin in `adapters/template/AGENTS.md` and the status line in `README.md`.
+
+Which number to bump:
+
+- **patch**: a fix or clarification that changes no rule, gate behavior, schema or template: typos, wording, a bug fix in a script whose intended behavior was already documented.
+- **minor**: anything an adopting repository can notice: a new or changed rule, gate, check code, schema field, template section, recipe or recipe step, or a stricter gate that can fail a PR that passed before. Before 1.0.0, breaking changes are also minor bumps; mark them **BREAKING** in the entry.
+- **major**: from 1.0.0 on, a breaking change: a removed or renamed rule, gate, schema field or template section, or a gate made stricter so that previously passing repositories fail.
+
+When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
+
+## [0.3.0] - 2026-12-13
+
+First release after the self-improvement sprint (FC-01 to FC-09). It adds the gates and logs below and one policy change; adopters of 0.2.0 get them by updating their pinned workflows and adapter.
+
+### Added
+- Intake contract and the `factory` issue form, with checks (FC-01, PR #12).
+- CI for the core: docs, links, mistake-log and template checks plus unit tests (FC-02, PR #8).
+- Reusable Evidence Bundle gate, `evidence-bundle.yml` (FC-03, PR #10).
+- Reusable shadow review gate, `shadow-review.yml`: a structured shadow review comment is required before merge (FC-04, PR #11).
+- Commit identity gate for author and committer emails (FC-05, PR #9).
+- Seeded mistake log with six sanitized entries (FC-06, PR #13).
+- Shadow agreement log with a schema check, a rate check and a fixed threshold of 90% over at least 20 decided PRs (FC-08, PR #20).
+- Self-improve recipe `prompts/self-improve.md`, this changelog, and the version consistency check (FC-09, issue #16).
+
+### Changed
+- Delegated-merge rule and self-edit guard: an agent merges only on the owner's explicit approval of that PR, and edits to the core's own rules and gates, or any change that loosens a gate, are always-human (FC-07, PR #19). The old "agents never merge" wording now has this one defined exception.
+
+### Fixed
+- Removed six bytecode files committed by accident and added a `.gitignore` for them (PR #20).
+
+## [0.2.0] - 2026-12-12
+
+Scaffold: canonical rules, Evidence Bundle, risk tiers, review checklist, mistake log, station prompts and the repository adapter template.
+
+## [0.1.0] - 2026-12-12
+
+Initial release: canonical rules, review checklist, risk tiers, the run-idea recipe, the PR template and the mistake log.

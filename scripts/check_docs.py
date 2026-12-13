@@ -13,6 +13,7 @@ Checks:
   INT  intake contract: issue form, its adapter copy and the docs that reference it
   POL  policy text: delegated-merge rule and self-edit guard stay in place
   SHA  log/shadow-agreement.md rows follow the schema and the stated rate matches the rows
+  VER  VERSION, AGENTS.md header, CHANGELOG.md, adapter pin and README status agree
 
 Exit code 0 when clean, 1 when any error is found. Every error is printed as
 "path:line: [CODE] message".
@@ -120,6 +121,22 @@ POLICY_REQUIREMENTS = [
         ["factory-core's own rules and gates", "in any repository, that loosens a gate"],
     ),
     ("review/risk-tiers.md", "Shadow mode policy", ["delegated merge"]),
+    ("CHANGELOG.md", "Versioning", ["version", "patch:", "minor:", "major:", "when to bump:"]),
+]
+
+VERSION_FILE = "VERSION"
+CHANGELOG = "CHANGELOG.md"
+SEMVER_RE = re.compile(r"\d+\.\d+\.\d+")
+RELEASE_HEADING_RE = re.compile(r"^## \[([^\]]*)\] - (\S+)\s*$")
+# Files that repeat the core version: (path, pattern with one version group, where it is).
+VERSION_MARKERS = [
+    ("AGENTS.md", re.compile(r"^# .*\(v(\d+\.\d+\.\d+)\)\s*$", re.M), "the version in the first heading"),
+    (
+        "adapters/template/AGENTS.md",
+        re.compile(r"\*\*Core version pin:\*\*\s*`factory-core` v(\d+\.\d+\.\d+)"),
+        "the core version pin",
+    ),
+    ("README.md", re.compile(r"^v(\d+\.\d+\.\d+)\. Shadow mode", re.M), "the status line"),
 ]
 
 
@@ -599,7 +616,7 @@ def check_policy(root: Path, docs: dict[Path, Doc], report: Report) -> None:
                 report.add(
                     name, 1, "POL003",
                     f"policy section '{section}' must state '{phrase}' "
-                    "(delegated-merge rule and self-edit guard, see review/risk-tiers.md)",
+                    "(required policy text; changing it is an always-human edit, see review/risk-tiers.md)",
                 )
 
 
@@ -722,6 +739,82 @@ def check_shadow_agreement(root: Path, report: Report) -> None:
             )
 
 
+def semver_key(text: str) -> tuple[int, int, int]:
+    major, minor, patch = (int(part) for part in text.split("."))
+    return major, minor, patch
+
+
+def visible_text(doc: Doc) -> str:
+    """Prose of a document with fenced code and HTML comments left out."""
+    return "\n".join(
+        line for i, line in enumerate(doc.lines) if not doc.in_fence[i] and not doc.in_comment[i]
+    )
+
+
+def check_versioning(root: Path, docs: dict[Path, Doc], report: Report) -> None:
+    version = None
+    path = root / VERSION_FILE
+    if not path.is_file():
+        report.add(VERSION_FILE, 1, "VER001", "required file is missing")
+    else:
+        text = path.read_text(encoding="utf-8").strip()
+        if not SEMVER_RE.fullmatch(text):
+            report.add(VERSION_FILE, 1, "VER001", f"'{text}' is not a MAJOR.MINOR.PATCH version")
+        else:
+            version = text
+    for name, pattern, where in VERSION_MARKERS:
+        path = root / name
+        if not path.is_file():
+            report.add(name, 1, "VER004", "file with a version marker is missing")
+            continue
+        doc = docs.get(path.resolve()) or Doc(root, path)
+        found = pattern.search(visible_text(doc))
+        if found is None:
+            report.add(name, 1, "VER004", f"no version found: expected {where} to state the core version")
+        elif version is not None and found.group(1) != version:
+            report.add(name, 1, "VER002", f"{where} says {found.group(1)} but {VERSION_FILE} is {version}")
+    path = root / CHANGELOG
+    if not path.is_file():
+        report.add(CHANGELOG, 1, "VER003", "required file is missing")
+        return
+    doc = docs.get(path.resolve()) or Doc(root, path)
+    releases: list[tuple[int, str, str, int]] = []  # (line, version, date, body lines)
+    visible = [
+        (i + 1, line) for i, line in enumerate(doc.lines) if not doc.in_fence[i] and not doc.in_comment[i]
+    ]
+    heading_lines = [n for n, line in visible if line.startswith("## ")]
+    for n, line in visible:
+        m = RELEASE_HEADING_RE.match(line)
+        if m is None:
+            continue
+        later = [h for h in heading_lines if h > n]
+        end = later[0] if later else len(doc.lines) + 1
+        body = [t for k, t in visible if n < k < end and t.strip()]
+        releases.append((n, m.group(1), m.group(2), len(body)))
+    if not releases:
+        report.add(CHANGELOG, 1, "VER003", "no release heading like '## [x.y.z] - YYYY-MM-DD' found")
+        return
+    previous = None
+    for n, ver, date, body_lines in releases:
+        if not SEMVER_RE.fullmatch(ver):
+            report.add(CHANGELOG, n, "VER005", f"release heading version '{ver}' is not MAJOR.MINOR.PATCH")
+            continue
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                raise ValueError(date)
+            datetime.date.fromisoformat(date)
+        except ValueError:
+            report.add(CHANGELOG, n, "VER005", f"release {ver}: date '{date}' is not a valid YYYY-MM-DD date")
+        if previous is not None and semver_key(ver) >= semver_key(previous):
+            report.add(CHANGELOG, n, "VER005", f"release {ver} must be older than the release above it ({previous})")
+        previous = ver
+        if body_lines == 0:
+            report.add(CHANGELOG, n, "VER006", f"release {ver} has no entries")
+    newest = releases[0][1]
+    if SEMVER_RE.fullmatch(newest) and version is not None and newest != version:
+        report.add(CHANGELOG, releases[0][0], "VER003", f"newest release {newest} does not match {VERSION_FILE} {version}")
+
+
 def run(root: Path) -> Report:
     report = Report()
     docs = {p.resolve(): Doc(root, p) for p in find_markdown(root)}
@@ -733,6 +826,7 @@ def run(root: Path) -> Report:
     check_intake(root, docs, report)
     check_policy(root, docs, report)
     check_shadow_agreement(root, report)
+    check_versioning(root, docs, report)
     return report
 
 

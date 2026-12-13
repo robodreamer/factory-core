@@ -4,10 +4,12 @@ Each negative test copies the repository into a temporary directory, breaks one
 thing, and asserts the checker exits non-zero with a clear message.
 """
 
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -560,6 +562,145 @@ class ShadowAgreementTest(FixtureCase):
         self.replace(self.LOG, "<!-- Add new rows at the end of this list. -->", "<!-- - date: bogus -->")
         code, out = run_checker(self.root)
         self.assertEqual(code, 0, out)
+
+
+class VersioningTest(FixtureCase):
+    def set_version(self, text):
+        (self.root / "VERSION").write_text(text, encoding="utf-8")
+
+    def test_real_versions_agree(self):
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("VER", out)
+
+    def test_version_bump_alone_fails_everywhere_else(self):
+        self.set_version("9.9.9\n")
+        out = self.assert_fails("[VER002]", "[VER003]")
+        self.assertIn("AGENTS.md", out)
+        self.assertIn("adapters/template/AGENTS.md", out)
+        self.assertIn("README.md", out)
+        self.assertIn("CHANGELOG.md", out)
+
+    def test_missing_version_file_fails(self):
+        (self.root / "VERSION").unlink()
+        self.assert_fails("VERSION:1: [VER001]")
+
+    def test_invalid_version_fails(self):
+        self.set_version("0.3\n")
+        self.assert_fails("[VER001]", "not a MAJOR.MINOR.PATCH version")
+
+    def test_agents_header_mismatch_fails(self):
+        self.replace("AGENTS.md", "Agent Rules (v0.3.0)", "Agent Rules (v0.2.0)")
+        self.assert_fails("AGENTS.md:1: [VER002]", "says 0.2.0 but VERSION is 0.3.0")
+
+    def test_agents_header_without_version_fails(self):
+        self.replace("AGENTS.md", "Agent Rules (v0.3.0)", "Agent Rules")
+        self.assert_fails("AGENTS.md:1: [VER004]", "the version in the first heading")
+
+    def test_adapter_pin_mismatch_fails(self):
+        self.replace("adapters/template/AGENTS.md", "v0.3.0 (synced", "v0.2.0 (synced")
+        self.assert_fails("adapters/template/AGENTS.md:1: [VER002]", "the core version pin")
+
+    def test_readme_status_mismatch_fails(self):
+        self.replace("README.md", "v0.3.0. Shadow mode", "v0.2.0. Shadow mode")
+        self.assert_fails("README.md:1: [VER002]", "the status line")
+
+    def test_marker_inside_code_fence_does_not_count(self):
+        self.replace("README.md", "v0.3.0. Shadow mode", FENCE + "\nv0.3.0. Shadow mode\n" + FENCE + "\nShadow mode")
+        self.assert_fails("README.md:1: [VER004]", "the status line")
+
+    def test_missing_changelog_fails(self):
+        (self.root / "CHANGELOG.md").unlink()
+        self.assert_fails("CHANGELOG.md:1: [VER003]")
+
+    def test_changelog_without_release_heading_fails(self):
+        path = self.root / "CHANGELOG.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text[: text.index("## [0.3.0]")], encoding="utf-8")
+        self.assert_fails("[VER003]", "no release heading")
+
+    def test_newest_changelog_release_must_match_version(self):
+        self.replace("CHANGELOG.md", "## [0.3.0] - 2026-12-13", "## [0.2.5] - 2026-12-13")
+        self.assert_fails("[VER003]", "newest release 0.2.5 does not match VERSION 0.3.0")
+
+    def test_changelog_order_must_descend(self):
+        self.replace("CHANGELOG.md", "## [0.2.0] - 2026-12-12", "## [0.4.0] - 2026-12-12")
+        self.assert_fails("[VER005]", "must be older than the release above it")
+
+    def test_changelog_bad_date_fails(self):
+        self.replace("CHANGELOG.md", "## [0.2.0] - 2026-12-12", "## [0.2.0] - 2026-13-12")
+        self.assert_fails("[VER005]", "not a valid YYYY-MM-DD date")
+
+    def test_changelog_bad_release_version_fails(self):
+        self.replace("CHANGELOG.md", "## [0.2.0] - 2026-12-12", "## [two] - 2026-12-12")
+        self.assert_fails("[VER005]", "'two' is not MAJOR.MINOR.PATCH")
+
+    def test_changelog_empty_release_fails(self):
+        self.replace(
+            "CHANGELOG.md",
+            "Scaffold: canonical rules, Evidence Bundle, risk tiers, review checklist, mistake log, station prompts and the repository adapter template.\n",
+            "",
+        )
+        self.assert_fails("[VER006]", "release 0.2.0 has no entries")
+
+    def test_versioning_section_must_stay(self):
+        self.replace("CHANGELOG.md", "## Versioning", "## Notes")
+        self.assert_fails("CHANGELOG.md:1: [POL002]", "'Versioning'")
+
+    def test_bump_rule_must_name_each_kind(self):
+        self.replace("CHANGELOG.md", "- **major**:", "- **big**:")
+        self.assert_fails("CHANGELOG.md:1: [POL003]", "'major:'")
+
+
+class SelfImproveRecipeTest(FixtureCase):
+    RECIPE = "prompts/self-improve.md"
+
+    def run_snippet(self):
+        text = (self.root / self.RECIPE).read_text(encoding="utf-8")
+        match = re.search(r"^ *" + FENCE + r"python\n(.*?)^ *" + FENCE + r"$", text, re.S | re.M)
+        self.assertIsNotNone(match, "recipe must hold a python snippet")
+        proc = subprocess.run(
+            [sys.executable, "-c", textwrap.dedent(match.group(1))],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode, proc.stdout + proc.stderr
+
+    def test_snippet_runs_on_the_seeded_log(self):
+        code, out = self.run_snippet()
+        self.assertEqual(code, 0, out)
+        self.assertIn("pattern skipped-gate 4", out)
+        self.assertIn("kind guardrail", out)
+        self.assertIn("repo factory-core", out)
+
+    def test_snippet_flags_the_still_proposed_gate_only(self):
+        code, out = self.run_snippet()
+        candidates = [line for line in out.splitlines() if line.startswith("candidate ")]
+        self.assertEqual(len(candidates), 1, out)
+        self.assertIn("proposed-gate", candidates[0])
+        self.assertIn("local-only", candidates[0])
+
+    def test_snippet_flags_a_recurred_entry(self):
+        self.replace(
+            "log/mistakes.md",
+            "### Illustrative example (not a real entry)",
+            "### Recurred entry\n\n" + FENCE + "yaml\n- date: 2026-12-20\n  repo: example-repo\n  slipped: The same slip returned.\n"
+            "  caught_by: human\n  kind: guardrail\n  pattern: skipped-gate\n  fix: Added a CI check.\n"
+            "  recurred: yes\n" + FENCE + "\n\n### Illustrative example (not a real entry)",
+        )
+        code, out = self.run_snippet()
+        self.assertEqual(code, 0, out)
+        self.assertIn("candidate 2026-12-20 example-repo recurred | The same slip returned.", out)
+        self.assertIn("pattern skipped-gate 5", out)
+
+    def test_snippet_ignores_the_illustrative_example(self):
+        code, out = self.run_snippet()
+        self.assertNotIn("<repo>", out)
+
+    def test_recipe_is_linked_from_the_mistake_log_workflow(self):
+        text = (self.root / "log" / "mistakes.md").read_text(encoding="utf-8")
+        self.assertIn("(../prompts/self-improve.md)", text)
 
 
 class CliTest(unittest.TestCase):

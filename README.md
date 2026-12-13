@@ -10,6 +10,7 @@ Model-agnostic personal software factory rules, review checklists, risk tiers, p
 factory-core/
   AGENTS.md                     # canonical rules every agent reads first
   VERSION                       # core version, pinned by adapters
+  CHANGELOG.md                  # what shipped in each version, and the version bump rule
   README.md
   intake.md                     # intake contract for `factory`-labeled issues
   review/
@@ -22,6 +23,7 @@ factory-core/
     fix-to-green.md             # loop until local gates and CI are green
     review.md                   # shadow review pass
     run-idea.md                 # end-to-end recipe across the stations
+    self-improve.md             # weekly pass: mistakes log to factory issues
   log/
     mistakes.md                 # sanitized, generic mistake log
     shadow-agreement.md         # shadow verdict vs human decision, per PR
@@ -105,7 +107,7 @@ Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared co
 ## Adopting the core in a repository
 
 1. Copy `adapters/template/AGENTS.md` to the repository root and fill in the repo map, commands, gotchas and definition of done.
-2. Pin the core version in the adapter (see `VERSION`) and set `allowed_commit_emails` in its Commit identity section.
+2. Pin the core version in the adapter (see `VERSION` and [CHANGELOG.md](CHANGELOG.md)) and set `allowed_commit_emails` in its Commit identity section.
 3. Copy `adapters/template/.github/pull_request_template.md` to `.github/pull_request_template.md` in the repository.
 4. Make sure the repository has one local verification command that runs its gates from a clean checkout.
 5. Enforce the Evidence Bundle in CI with the reusable `evidence-bundle.yml` workflow (or run `scripts/check_evidence_bundle.py` locally).
@@ -123,4 +125,4 @@ The core stays generic. Company code, names, paths, tickets, secrets and private
 
 ## Status
 
-v0.2.0 scaffolding. Shadow mode: a human reviews and signs off every PR.
+v0.3.0. Shadow mode: a human reviews and signs off every PR.

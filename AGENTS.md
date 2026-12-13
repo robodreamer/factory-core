@@ -1,4 +1,4 @@
-# Factory Core: Canonical Agent Rules (v0.2.0)
+# Factory Core: Canonical Agent Rules (v0.3.0)
 
 These are the canonical rules for every repository that adopts `factory-core`, whichever model provider runs the agent. Read this file first, then read the repository's local `AGENTS.md` (its adapter) for the repo map, commands, local guardrails and definition of done.
 

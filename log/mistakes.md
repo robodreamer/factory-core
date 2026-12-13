@@ -33,7 +33,7 @@ Rule of thumb: **a second occurrence of the same pattern triggers a deterministi
 
 1. **Log immediately** when a slip is caught. A slip that is not logged will repeat.
 2. **Second occurrence triggers a gate.** Pick the strongest fix on the correction-to-gate ladder in `AGENTS.md`.
-3. **Weekly pass.** Count entries by kind, pattern and repo. Pick the top pattern and write a bounded brief an agent can act on: **evidence**, **likely cause**, **bounded change**, and the **test** that keeps it fixed.
+3. **Weekly pass.** Count entries by kind, pattern and repo. Run the recipe in [prompts/self-improve.md](../prompts/self-improve.md). Pick the top pattern and write a bounded brief an agent can act on: **evidence**, **likely cause**, **bounded change**, and the **test** that keeps it fixed.
 4. **Look at the owner, not only the agents.** Patterns like `skipped-gate` or `unverified-assumption` can point to human habits too.
 5. **Keep it generic.** Work-specific entries are stripped of company details, or kept in the work adapter.
 
