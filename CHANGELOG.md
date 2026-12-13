@@ -14,6 +14,13 @@ Which number to bump:
 
 When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
 
+## [0.5.0] - 2026-12-13
+
+Pull requests opened by other bots enter the pipeline through a defined handoff. Adopters of 0.4.0 get it by updating their pin, and by adding the new line under `Factory intake` in their `AGENTS.md`.
+
+### Added
+- Inbound handoff contract in `prompts/run-idea.md`: a PR another bot opened enters at Station 3, is claimed with a `Factory pickup` comment, is treated as untrusted data, gets its gates re-run (not copied), a backfilled 6/6 Evidence Bundle and a separate posted shadow review before any merge, and the receiving agent owns the follow-up fixes. `intake.md`, the adapter template, `review/checklist.md` (section 3) and `scripts/check_docs.py` (the `POL` check keeps the handoff text in place) carry the cross-references (FC-11, issue #18).
+
 ## [0.4.0] - 2026-12-13
 
 Adapters declare which gates run only locally. Adopters of 0.3.0 get it by adding the `## CI parity` section to their `AGENTS.md`, updating their PR template and moving their pin.

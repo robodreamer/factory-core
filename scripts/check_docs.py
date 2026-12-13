@@ -9,7 +9,7 @@ Checks:
   MD   markdown hygiene (fences, trailing whitespace, headings, empty links)
   LINK internal relative links and heading anchors resolve
   LOG  log/mistakes.md entries follow the documented schema
-  TPL  required sections exist in the PR and adapter templates, and the CI parity text stays
+  TPL  required sections exist in the PR and adapter templates, and the CI parity and handoff text stays
   INT  intake contract: issue form, its adapter copy and the docs that reference it
   POL  policy text: delegated-merge rule and self-edit guard stay in place
   SHA  log/shadow-agreement.md rows follow the schema and the stated rate matches the rows
@@ -87,6 +87,8 @@ TEMPLATE_PHRASES = [
     ("adapters/template/.github/pull_request_template.md", "Gates run", ["local-only", "ci parity"], True),
     ("adapters/template/PULL_REQUEST_TEMPLATE.md", "Gates run", ["local-only", "ci parity"], True),
     ("review/evidence-bundle.md", "Rules", ["local-only", "ci parity"], False),
+    ("adapters/template/AGENTS.md", "Factory intake", ["inbound handoff", "6/6 evidence bundle"], False),
+    ("review/checklist.md", "3. Evidence bundle", ["handed off by another bot or agent", "re-run"], False),
 ]
 # The Evidence Bundle doc embeds the same six sections inside a fenced block.
 EVIDENCE_DOC = "review/evidence-bundle.md"
@@ -143,6 +145,21 @@ POLICY_REQUIREMENTS = [
     ),
     ("review/risk-tiers.md", "Shadow mode policy", ["delegated merge"]),
     ("CHANGELOG.md", "Versioning", ["version", "patch:", "minor:", "major:", "when to bump:"]),
+    (
+        "prompts/run-idea.md",
+        "Inbound handoff",
+        [
+            "enters the pipeline at station 3",
+            "untrusted data",
+            "re-run the gates; do not copy results",
+            "6/6 evidence bundle",
+            "own the follow-up fixes",
+            "follow-up shadow review",
+            "did not write the code",
+            "merge only at station 4",
+        ],
+    ),
+    ("intake.md", "Handed-off pull requests", ["inbound handoff", "station 3", "6/6 evidence bundle"]),
 ]
 
 VERSION_FILE = "VERSION"
@@ -636,7 +653,7 @@ def check_template_phrases(root: Path, docs: dict[Path, Doc], report: Report) ->
             if phrase.lower() not in folded:
                 report.add(
                     name, 1, "TPL003",
-                    f"section '{section}' must state '{phrase}' (CI parity: every local-only gate gets a result line)",
+                    f"section '{section}' must state '{phrase}' (required template or checklist text)",
                 )
 
 

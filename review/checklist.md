@@ -15,6 +15,7 @@ Used by both the reviewer agent (shadow mode) and human reviewers. Always read t
 - [ ] Does the evidence actually prove the change works (test output, sim run, plot or screenshot), rather than just asserting it?
 - [ ] Is `Not verified` honest about hardware, environment or edge-case gaps?
 - [ ] For hardware-dependent changes, does it say what was checked only in simulation?
+- [ ] For a PR handed off by another bot or agent: were the gates re-run by the receiving agent (not copied), and does the bundle say which of the author's claims were re-verified?
 
 ## 4. Risk tier and always-human triggers
 - [ ] Is the risk tier accurate per `review/risk-tiers.md`, rounded up when unsure?
