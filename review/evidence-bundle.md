@@ -30,6 +30,7 @@ What was not checked, and why.
 
 ## Rules
 
+- The bundle is checked by `scripts/check_evidence_bundle.py` (CI workflow `evidence-bundle.yml`): all six headings, filled out, with a valid risk tier. See `adapters/template/AGENTS.md` for how a repository opts in.
 - Every section is required. Write "none" or "not applicable" with a reason rather than leaving a section empty.
 - Evidence means output, not assertions. "Tests pass" is weaker than the command and its result.
 - `Not verified` is expected to be honest, not empty. Hidden gaps are worse than stated ones.

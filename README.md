@@ -26,12 +26,15 @@ factory-core/
   scripts/
     check_docs.py               # docs, link, mistake-log and template checks (CI gate)
     check_commit_identity.sh    # author and committer email allowlist gate (CI gate)
+    check_evidence_bundle.py    # PR Evidence Bundle gate: six sections, filled out (CI gate)
   tests/
     test_check_docs.py          # unittest suite for the checker, incl. broken fixtures
     test_check_commit_identity.py  # unittest suite for the identity gate (temporary git repos)
+    test_check_evidence_bundle.py  # unittest suite for the bundle gate and its workflow
   .github/
     workflows/
       ci.yml                    # runs the checker and tests on pull requests and main
+      evidence-bundle.yml       # reusable PR Evidence Bundle gate (workflow_call and pull_request)
   adapters/
     template/
       AGENTS.md                 # starter repo adapter with core version pin
@@ -58,6 +61,15 @@ scripts/check_commit_identity.sh --config AGENTS.md --range origin/main..HEAD
 
 It checks both the author and the committer email of every commit, case-insensitively, and fails on a missing or empty allowlist.
 
+The PR Evidence Bundle gate checks that a PR description carries all six sections of `review/evidence-bundle.md`, filled out (the `evidence-bundle` workflow runs it on every PR in this repository):
+
+```bash
+python3 scripts/check_evidence_bundle.py --file pr_body.md
+python3 scripts/check_evidence_bundle.py --env PR_BODY
+```
+
+Other repositories opt in through the reusable workflow; see the PR Evidence Bundle gate section in `adapters/template/AGENTS.md`.
+
 Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
 
 ## Adopting the core in a repository
@@ -66,7 +78,8 @@ Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared co
 2. Pin the core version in the adapter (see `VERSION`) and set `allowed_commit_emails` in its Commit identity section.
 3. Copy `adapters/template/.github/pull_request_template.md` to `.github/pull_request_template.md` in the repository.
 4. Make sure the repository has one local verification command that runs its gates from a clean checkout.
-5. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
+5. Enforce the Evidence Bundle in CI with the reusable `evidence-bundle.yml` workflow (or run `scripts/check_evidence_bundle.py` locally).
+6. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
 
 ## Principles
 

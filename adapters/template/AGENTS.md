@@ -23,6 +23,47 @@ allowed_commit_emails: <owner-personal-email>
 - An empty list, a missing field or a leftover placeholder fails the gate on purpose; it never passes silently.
 - Run it on a PR range: `scripts/check_commit_identity.sh --config AGENTS.md --range origin/main..HEAD`.
 
+## PR Evidence Bundle gate
+
+Every PR description must carry the six Evidence Bundle sections (`Intent`, `What changed`, `Gates run`, `Evidence`, `Risk tier`, `Not verified`), filled out. The `factory-core` gate `scripts/check_evidence_bundle.py` checks this deterministically: headings at level 2 or 3 (case-insensitive), headings inside code fences or HTML comments ignored, and a clear error code for each problem.
+
+| Code | Meaning |
+| --- | --- |
+| `EB001` | Required section is missing (or only present at an unsupported heading level) |
+| `EB002` | Section is empty or whitespace-only |
+| `EB003` | Section is an unedited placeholder (HTML comment only, template guidance, `TODO`) |
+| `EB004` | `Risk tier` does not name `low`, `medium`, `high` or `always-human` |
+| `EB005` | `Risk tier` still lists every tier instead of choosing one |
+
+Run it locally on a draft PR body (exit code 0 clean, 1 incomplete, 2 usage error):
+
+```bash
+python3 scripts/check_evidence_bundle.py --file pr_body.md
+python3 scripts/check_evidence_bundle.py --stdin < pr_body.md
+PR_BODY="$(gh pr view <number> --json body --jq .body)" python3 scripts/check_evidence_bundle.py --env PR_BODY
+```
+
+To enforce it in CI, opt in with a thin caller workflow in this repository (for example `.github/workflows/evidence-bundle.yml`). Pin the workflow and the core checkout to the same commit SHA of `factory-core`:
+
+```yaml
+name: Evidence Bundle
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  evidence-bundle:
+    uses: <owner>/factory-core/.github/workflows/evidence-bundle.yml@<core-sha>
+    with:
+      core-repository: <owner>/factory-core
+      core-ref: <core-sha>
+```
+
+- The reusable workflow has read-only permissions and a 5-minute timeout, and passes the PR body to the checker through an environment variable, never through the shell command line.
+- A caller in another repository can use this only if the core repository allows it (for a private core, set Actions access for repositories in its settings). If it does not, copy `scripts/check_evidence_bundle.py` into this repository and run it with `--env PR_BODY` in your own workflow.
+- Make the `evidence-bundle` check required in branch protection once it has run green on a few PRs.
+
 ## Repo map
 
 | Path | Purpose |
@@ -57,7 +98,7 @@ allowed_commit_emails: <owner-personal-email>
 - [ ] The change matches the approved plan, with no scope creep.
 - [ ] Tests added or updated; bug fixes include a regression test.
 - [ ] Local verification command passes and CI is green on the latest commit.
-- [ ] PR uses the Evidence Bundle template and fills every section.
+- [ ] PR uses the Evidence Bundle template and fills every section (the `evidence-bundle` check passes).
 - [ ] Risk tier assigned per the core's `review/risk-tiers.md`, rounded up when unsure.
 - [ ] Commit author and committer emails are on this repository's `allowed_commit_emails` list.
 - [ ] No local paths, credentials, private integration details or company-specific notes committed.
