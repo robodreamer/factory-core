@@ -145,6 +145,11 @@ class LinkTest(FixtureCase):
         code, out = run_checker(self.root)
         self.assertEqual(code, 0, out)
 
+    def test_root_relative_link_fails_with_clear_message(self):
+        self.append("README.md", "\nSee [rules](/AGENTS.md).\n")
+        out = self.assert_fails("[LINK003]", "root-relative link '/AGENTS.md' is not allowed")
+        self.assertNotIn("outside the repository", out)
+
     def test_link_escaping_repository_fails(self):
         self.append("README.md", "\nSee [out](../outside.md).\n")
         self.assert_fails("[LINK001]", "outside the repository")
@@ -189,6 +194,17 @@ class MistakeLogTest(FixtureCase):
     def test_missing_entries_section_fails(self):
         self.replace("log/mistakes.md", "## Entries", "## Items")
         self.assert_fails("[LOG001]", "## Entries")
+
+    def test_malformed_entry_missing_colon_fails(self):
+        self.append("log/mistakes.md", "\n### Real entry\n\n- date 2026-12-07\n  repo: example-repo\n")
+        self.assert_fails("log/mistakes.md:", "[LOG007]", "malformed entry line '- date 2026-12-07'")
+
+    def test_malformed_entry_plain_bullet_fails(self):
+        # Insert before the illustrative example, whose "not a real entry" heading is skipped.
+        self.replace(
+            "log/mistakes.md", "### Illustrative example", "- Agent skipped a gate.\n\n### Illustrative example"
+        )
+        self.assert_fails("[LOG007]", "expected '- key: value'")
 
     def test_missing_log_file_fails(self):
         (self.root / "log" / "mistakes.md").unlink()

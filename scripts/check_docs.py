@@ -243,6 +243,12 @@ def check_links(root: Path, docs: dict[Path, Doc], report: Report) -> None:
                 continue
             path_part, _, anchor = target.partition("#")
             path_part = path_part.split("?", 1)[0]
+            if path_part.startswith("/"):
+                report.add(
+                    doc.name, line, "LINK003",
+                    f"root-relative link '{target}' is not allowed: use a path relative to this file",
+                )
+                continue
             if path_part:
                 resolved = (doc.path.parent / path_part).resolve()
                 try:
@@ -269,8 +275,16 @@ def check_links(root: Path, docs: dict[Path, Doc], report: Report) -> None:
                     )
 
 
-def parse_entries(lines: list[str], start: int) -> list[tuple[int, dict[str, str]]]:
-    """Parse '- key: value' list entries (fenced yaml or bare) after line index start."""
+def parse_entries(
+    lines: list[str], start: int, malformed: list[tuple[int, str]] | None = None
+) -> list[tuple[int, dict[str, str]]]:
+    """Parse '- key: value' list entries (fenced yaml or bare) after line index start.
+
+    Top-level list items that are not '- key: value' are appended to malformed
+    as (line number, line text) instead of being skipped silently.
+    """
+    if malformed is None:
+        malformed = []
     entries: list[tuple[int, dict[str, str]]] = []
     current: dict[str, str] | None = None
     skipping = False  # headings that say "not a real entry" mark documentation examples
@@ -281,6 +295,10 @@ def parse_entries(lines: list[str], start: int) -> list[tuple[int, dict[str, str
         if skipping:
             continue
         m = re.match(r"^- ([A-Za-z_][\w-]*):\s*(.*)$", line)
+        if not m and re.match(r"^[-*+](\s|$)", line):
+            malformed.append((i + 1, line.strip()))
+            current = None
+            continue
         if m:
             current = {m.group(1): m.group(2).strip()}
             entries.append((i + 1, current))
@@ -312,7 +330,14 @@ def check_mistake_log(root: Path, report: Report) -> None:
         return
     # Everything after '## Entries' is entry territory; '- date:' items there must be valid.
     # An empty list (header only) is valid until entries are seeded.
-    for line_no, entry in parse_entries(lines, entries_idx + 1):
+    malformed: list[tuple[int, str]] = []
+    parsed = parse_entries(lines, entries_idx + 1, malformed)
+    for line_no, text in malformed:
+        report.add(
+            MISTAKE_LOG, line_no, "LOG007",
+            f"malformed entry line '{text}': expected '- key: value' (see the entry schema)",
+        )
+    for line_no, entry in parsed:
         label = entry.get("date", "?")
         for key in MISTAKE_REQUIRED:
             if key not in entry:
