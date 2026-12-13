@@ -22,7 +22,30 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Check docs, links, mistake log and templates
         run: python3 scripts/check_docs.py
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
+      - name: Check commit identity (author and committer)
+        env:
+          # Configure the allowlist as a repository variable (comma separated emails).
+          ALLOWED_COMMIT_EMAILS: ${{ vars.ALLOWED_COMMIT_EMAILS }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "${ALLOWED_COMMIT_EMAILS}" ]; then
+            echo "::warning title=Commit identity gate not enforced::Set the ALLOWED_COMMIT_EMAILS repository variable to enforce scripts/check_commit_identity.sh in CI."
+            exit 0
+          fi
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            range="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+          elif git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
+            range="${PUSH_BEFORE_SHA}..${PUSH_SHA}"
+          else
+            range="${PUSH_SHA}"
+          fi
+          bash scripts/check_commit_identity.sh --range "$range"
