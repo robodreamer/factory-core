@@ -1,0 +1,232 @@
+"""Tests for scripts/check_docs.py (standard library only).
+
+Each negative test copies the repository into a temporary directory, breaks one
+thing, and asserts the checker exits non-zero with a clear message.
+"""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPT = REPO / "scripts" / "check_docs.py"
+TICK = chr(96)
+FENCE = TICK * 3
+
+
+def run_checker(root):
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPT), "--root", str(root)],
+        capture_output=True,
+        text=True,
+    )
+    return proc.returncode, proc.stdout + proc.stderr
+
+
+class FixtureCase(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "repo"
+        shutil.copytree(
+            REPO,
+            self.root,
+            ignore=shutil.ignore_patterns(".git", "__pycache__"),
+        )
+
+    def append(self, relpath, text):
+        path = self.root / relpath
+        path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+    def replace(self, relpath, old, new):
+        path = self.root / relpath
+        content = path.read_text(encoding="utf-8")
+        self.assertIn(old, content, "fixture precondition: text to replace must exist")
+        path.write_text(content.replace(old, new, 1), encoding="utf-8")
+
+    def assert_fails(self, *needles):
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 1, out)
+        for needle in needles:
+            self.assertIn(needle, out)
+        return out
+
+
+class CleanRepoTest(FixtureCase):
+    def test_clean_repo_passes(self):
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+        self.assertIn("check_docs: OK", out)
+
+    def test_real_checkout_passes(self):
+        code, out = run_checker(REPO)
+        self.assertEqual(code, 0, out)
+
+    def test_empty_mistake_log_header_is_valid(self):
+        # The shipped log may have no real entries yet (header and schema only).
+        # The illustrative example under its "not a real entry" heading is not validated.
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_valid_mistake_entry_is_accepted(self):
+        self.append(
+            "log/mistakes.md",
+            "\n### Real entry\n\n" + FENCE + "yaml\n"
+            "- date: 2026-12-07\n  repo: example-repo\n  slipped: Agent skipped a gate.\n"
+            "  caught_by: human\n  kind: guardrail\n  pattern: skipped-gate\n"
+            "  fix: Added a CI check.\n  recurred: no\n" + FENCE + "\n",
+        )
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+
+class MarkdownHygieneTest(FixtureCase):
+    def test_unclosed_fence_fails(self):
+        self.append("README.md", "\n" + FENCE + "bash\necho never closed\n")
+        self.assert_fails("README.md:", "[MD001]", "never closed")
+
+    def test_trailing_whitespace_fails(self):
+        self.append("README.md", "\nA line with trailing spaces   \n")
+        self.assert_fails("[MD002]", "trailing whitespace")
+
+    def test_heading_without_space_fails(self):
+        self.append("README.md", "\n##NoSpace\n")
+        self.assert_fails("[MD003]", "missing space after '#'")
+
+    def test_seven_hash_heading_fails(self):
+        self.append("README.md", "\n####### Too deep\n")
+        self.assert_fails("[MD003]", "max 6")
+
+    def test_empty_heading_fails(self):
+        self.append("README.md", "\n##\n")
+        self.assert_fails("[MD003]", "empty heading text")
+
+    def test_empty_link_target_fails(self):
+        self.append("README.md", "\nSee [the guide]().\n")
+        self.assert_fails("[MD004]", "empty link target")
+
+    def test_empty_link_text_fails(self):
+        self.append("README.md", "\nSee [](AGENTS.md).\n")
+        self.assert_fails("[MD004]", "empty link text")
+
+    def test_fence_content_is_not_linted_as_prose(self):
+        self.append("README.md", "\n" + FENCE + "\n#nospace [x]()\n" + FENCE + "\n")
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+
+class LinkTest(FixtureCase):
+    def test_broken_internal_link_fails(self):
+        self.append("README.md", "\nSee [missing](review/does-not-exist.md).\n")
+        self.assert_fails("[LINK001]", "review/does-not-exist.md", "file does not exist")
+
+    def test_broken_anchor_fails(self):
+        self.append("README.md", "\nSee [rules](AGENTS.md#no-such-heading).\n")
+        self.assert_fails("[LINK002]", "no-such-heading")
+
+    def test_broken_same_file_anchor_fails(self):
+        self.append("README.md", "\nJump to [nowhere](#nowhere-at-all).\n")
+        self.assert_fails("[LINK002]", "nowhere-at-all")
+
+    def test_valid_links_and_anchors_pass(self):
+        self.append(
+            "README.md",
+            "\nSee [rules](AGENTS.md#risk), [tiers](review/risk-tiers.md),"
+            " [top](#status) and [site](https://example.com/x).\n",
+        )
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_link_in_inline_code_is_ignored(self):
+        self.append("README.md", "\nWrite " + TICK + "[text](nowhere.md)" + TICK + " literally.\n")
+        code, out = run_checker(self.root)
+        self.assertEqual(code, 0, out)
+
+    def test_link_escaping_repository_fails(self):
+        self.append("README.md", "\nSee [out](../outside.md).\n")
+        self.assert_fails("[LINK001]", "outside the repository")
+
+
+class MistakeLogTest(FixtureCase):
+    def entry(self, **overrides):
+        fields = {
+            "date": "2026-12-07",
+            "repo": "example-repo",
+            "slipped": "Agent skipped a gate.",
+            "caught_by": "human",
+            "kind": "guardrail",
+            "pattern": "skipped-gate",
+            "fix": "Added a CI check.",
+            "recurred": "no",
+        }
+        fields.update(overrides)
+        lines = [k + ": " + v for k, v in fields.items() if v is not None]
+        return "\n### Bad entry\n\n- " + "\n  ".join(lines) + "\n"
+
+    def test_missing_required_field_fails(self):
+        self.append("log/mistakes.md", self.entry(fix=None))
+        self.assert_fails("log/mistakes.md:", "[LOG002]", "missing required field 'fix'")
+
+    def test_bad_enum_value_fails(self):
+        self.append("log/mistakes.md", self.entry(pattern="vibes"))
+        self.assert_fails("[LOG006]", "pattern 'vibes' must be one of")
+
+    def test_bad_date_fails(self):
+        self.append("log/mistakes.md", self.entry(date="2026-13-45"))
+        self.assert_fails("[LOG005]", "not a valid YYYY-MM-DD date")
+
+    def test_placeholder_value_fails(self):
+        self.append("log/mistakes.md", self.entry(repo="<repo>"))
+        self.assert_fails("[LOG003]", "empty or a placeholder")
+
+    def test_unknown_field_fails(self):
+        self.append("log/mistakes.md", self.entry(severity="high"))
+        self.assert_fails("[LOG004]", "unknown field 'severity'")
+
+    def test_missing_entries_section_fails(self):
+        self.replace("log/mistakes.md", "## Entries", "## Items")
+        self.assert_fails("[LOG001]", "## Entries")
+
+    def test_missing_log_file_fails(self):
+        (self.root / "log" / "mistakes.md").unlink()
+        self.assert_fails("[LOG001]", "required file is missing")
+
+
+class TemplateTest(FixtureCase):
+    def test_pr_template_missing_section_fails(self):
+        self.replace(
+            "adapters/template/.github/pull_request_template.md",
+            "## Not verified",
+            "## Unverified",
+        )
+        self.assert_fails("[TPL002]", "missing required section '## Not verified'")
+
+    def test_legacy_pr_template_missing_section_fails(self):
+        self.replace("adapters/template/PULL_REQUEST_TEMPLATE.md", "## Evidence", "## Proof")
+        self.assert_fails("[TPL002]", "missing required section '## Evidence'")
+
+    def test_adapter_template_missing_section_fails(self):
+        self.replace("adapters/template/AGENTS.md", "## Definition of done", "## Done")
+        self.assert_fails("[TPL002]", "missing required section '## Definition of done'")
+
+    def test_missing_template_file_fails(self):
+        (self.root / "adapters" / "template" / "AGENTS.md").unlink()
+        self.assert_fails("[TPL001]", "required template file is missing")
+
+    def test_evidence_bundle_doc_missing_section_fails(self):
+        self.replace("review/evidence-bundle.md", "## Risk tier", "## Risk")
+        self.assert_fails("[TPL002]", "Evidence Bundle is missing required section '## Risk tier'")
+
+
+class CliTest(unittest.TestCase):
+    def test_bad_root_exits_2(self):
+        code, out = run_checker(REPO / "no-such-dir")
+        self.assertEqual(code, 2)
+        self.assertIn("not a directory", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

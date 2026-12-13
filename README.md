@@ -23,12 +23,28 @@ factory-core/
     run-idea.md                 # end-to-end recipe across the stations
   log/
     mistakes.md                 # sanitized, generic mistake log
+  scripts/
+    check_docs.py               # docs, link, mistake-log and template checks (CI gate)
+  tests/
+    test_check_docs.py          # unittest suite for the checker, incl. broken fixtures
+  .github/
+    workflows/
+      ci.yml                    # runs the checker and tests on pull requests and main
   adapters/
     template/
       AGENTS.md                 # starter repo adapter with core version pin
       PULL_REQUEST_TEMPLATE.md  # v0.1 PR template (kept for reference)
       .github/
         pull_request_template.md  # ready-to-copy PR template with the Evidence Bundle
+```
+
+## Local checks
+
+Run from a clean checkout; CI runs exactly these two commands:
+
+```bash
+python3 scripts/check_docs.py
+python3 -m unittest discover -s tests -v
 ```
 
 Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
