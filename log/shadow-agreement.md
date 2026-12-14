@@ -48,7 +48,7 @@ Agreement is about the verdict. Tier agreement is a separate measure: it is only
 
 ## Current rate
 
-**Current rate:** 9 of 9 PRs agree (100%)
+**Current rate:** 13 of 13 PRs agree (100%)
 
 Backfilled in FC-08 (issue #15) from the pilot's merged PRs. Every one was approved and merged by the owner after an approving shadow review, so the sample is one-sided: it contains no disagreement and no shadow `changes-requested` verdict, so it says little about how the reviewer behaves when it should object. The owner stated no risk tier of their own on these PRs, hence `not-recorded`.
 
@@ -162,4 +162,52 @@ Backfilled in FC-08 (issue #15) from the pilot's merged PRs. Every one was appro
   human_risk_tier: not-recorded
   agree: yes
   note: Adopted the core gates in a second pilot repository. Merged by fast-forward as eda1a8e.
+```
+
+```yaml
+- date: 2026-12-13
+  repo: factory-core
+  pr: 20
+  shadow_verdict: approve
+  shadow_risk_tier: always-human
+  human_decision: approved-merged
+  human_risk_tier: not-recorded
+  agree: yes
+  note: Backfilled after the merge. The owner's approval was recorded on the PR as a comment before the merge (delegated-merge rule); merged by fast-forward as df360d2.
+```
+
+```yaml
+- date: 2026-12-13
+  repo: factory-core
+  pr: 21
+  shadow_verdict: approve
+  shadow_risk_tier: always-human
+  human_decision: approved-merged
+  human_risk_tier: not-recorded
+  agree: yes
+  note: Backfilled after the merge. The owner's approval was recorded on the PR as a comment before the merge (delegated-merge rule); merged by fast-forward as d1a3cba.
+```
+
+```yaml
+- date: 2026-12-13
+  repo: factory-core
+  pr: 22
+  shadow_verdict: approve
+  shadow_risk_tier: always-human
+  human_decision: approved-merged
+  human_risk_tier: not-recorded
+  agree: yes
+  note: Backfilled after the merge. The owner's approval was recorded on the PR as a comment before the merge (delegated-merge rule); merged by fast-forward as c826245.
+```
+
+```yaml
+- date: 2026-12-13
+  repo: factory-core
+  pr: 23
+  shadow_verdict: approve
+  shadow_risk_tier: always-human
+  human_decision: approved-merged
+  human_risk_tier: not-recorded
+  agree: yes
+  note: Backfilled after the merge. The owner's approval was recorded on the PR as a comment before the merge (delegated-merge rule); merged by fast-forward as 85ab0ab.
 ```

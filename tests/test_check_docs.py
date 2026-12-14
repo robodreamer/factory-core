@@ -412,6 +412,17 @@ class ShadowAgreementTest(FixtureCase):
         lines = [k + ": " + v for k, v in fields.items() if v is not None]
         return "\n" + FENCE + "yaml\n- " + "\n  ".join(lines) + "\n" + FENCE + "\n"
 
+    def counts(self):
+        """Rows and agreeing rows currently in the log, so the tests follow the log as rows are appended."""
+        text = (self.root / self.LOG).read_text(encoding="utf-8")
+        total = sum(1 for line in text.split("\n") if line.rstrip() in ("  agree: yes", "  agree: no"))
+        agreed = sum(1 for line in text.split("\n") if line.rstrip() == "  agree: yes")
+        return agreed, total
+
+    @staticmethod
+    def pct(agreed, total):
+        return int(agreed * 100 / total + 0.5)
+
     def set_rate(self, agreed, total, pct):
         text = (self.root / self.LOG).read_text(encoding="utf-8")
         start = text.index("**Current rate:**")
@@ -426,13 +437,15 @@ class ShadowAgreementTest(FixtureCase):
 
     def test_valid_new_row_with_updated_rate_passes(self):
         self.append(self.LOG, self.row())
-        self.set_rate(10, 10, 100)
+        agreed, total = self.counts()
+        self.set_rate(agreed, total, self.pct(agreed, total))
         code, out = run_checker(self.root)
         self.assertEqual(code, 0, out)
 
     def test_disagreement_row_is_valid_and_lowers_the_rate(self):
         self.append(self.LOG, self.row(shadow_verdict="approve", human_decision="rejected", agree="no"))
-        self.set_rate(9, 10, 90)
+        agreed, total = self.counts()
+        self.set_rate(agreed, total, self.pct(agreed, total))
         code, out = run_checker(self.root)
         self.assertEqual(code, 0, out)
 
@@ -441,7 +454,8 @@ class ShadowAgreementTest(FixtureCase):
             self.LOG,
             self.row(shadow_verdict="changes-requested", human_decision="changes-requested", agree="yes"),
         )
-        self.set_rate(10, 10, 100)
+        agreed, total = self.counts()
+        self.set_rate(agreed, total, self.pct(agreed, total))
         code, out = run_checker(self.root)
         self.assertEqual(code, 0, out)
 
@@ -532,15 +546,19 @@ class ShadowAgreementTest(FixtureCase):
 
     def test_stale_rate_fails(self):
         self.append(self.LOG, self.row())
-        self.assert_fails("[SHA012]", "does not match the rows: 10 of 10 (100%)")
+        agreed, total = self.counts()
+        self.assert_fails("[SHA012]", "does not match the rows: %d of %d (%d%%)" % (agreed, total, self.pct(agreed, total)))
 
     def test_rate_must_not_hide_a_disagreement(self):
         self.append(self.LOG, self.row(human_decision="rejected", agree="no"))
-        self.set_rate(10, 10, 100)
-        self.assert_fails("[SHA012]", "9 of 10 (90%)")
+        agreed, total = self.counts()
+        self.set_rate(total, total, 100)
+        self.assert_fails("[SHA012]", "%d of %d (%d%%)" % (agreed, total, self.pct(agreed, total)))
 
     def test_unparseable_rate_line_fails(self):
-        self.replace(self.LOG, "**Current rate:** 9 of 9 PRs agree (100%)", "**Current rate:** all good")
+        text = (self.root / self.LOG).read_text(encoding="utf-8")
+        line = next(l for l in text.split("\n") if l.startswith("**Current rate:**"))
+        self.replace(self.LOG, line, "**Current rate:** all good")
         self.assert_fails("[SHA012]", "'## Current rate' must hold")
 
     def test_malformed_row_line_fails(self):
