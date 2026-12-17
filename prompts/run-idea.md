@@ -10,11 +10,12 @@ Use this recipe whenever an idea, feature request, bug report, or `factory`-labe
 Ideas and bug reports that arrive outside an issue skip this station.
 
 ## Station 1 — Scope & Plan
-1. Read `factory-core/AGENTS.md` (or `.factory/AGENTS.md`) and the target repo's local `AGENTS.md` and `CONTEXT.md` (if present).
+1. Read `factory-core/AGENTS.md` (or `.factory/AGENTS.md`) and the target repo's local `AGENTS.md` and `CONTEXT.md` (if present). If the repo has no `.factory/verification.md`, propose creating one with `prompts/verification-guide.md`; if it has one, read it for how to run and check the repo.
 2. Write a short plan:
    - **Intent:** one sentence on what this change achieves.
    - **Files:** expected files to read/edit.
    - **Gates & evidence:** which commands/tests/plots/scenarios will prove it works.
+   - **Success measure:** how success will be shown with a number, output or artifact; if it is a measured improvement, use `prompts/measure-against-baseline.md`.
    - **Risk tier:** `low`, `medium`, `high`, or `always-human` (round up if unsure).
 
 ## Station 2 — Implement & Pass Gates
@@ -22,6 +23,7 @@ Ideas and bug reports that arrive outside an issue skip this station.
 2. Implement the smallest clean change that satisfies the plan.
 3. Add or update tests (regression test required for any bug fix).
 4. Run the repo's verification command(s) (e.g., `pixi run verify-agent`, `pytest`, lint, docs) and loop until every gate is green.
+5. Collect evidence with the repo's `.factory/verification.md` when it exists. If this change alters commands, entry points or features, update the guide with `prompts/maintain-verification-guide.md`. For long or unattended runs, optionally keep a decision trail (`prompts/decision-trail.md`).
 
 ## Inbound handoff
 A pull request opened by another bot, agent or collaborator and handed over for review and merge enters the pipeline at Station 3. It gets the same gates, Evidence Bundle and shadow review as work this pipeline started, and the receiving agent does not take the original author's word for any of it.
@@ -46,4 +48,4 @@ Exit: the `evidence-bundle` and `shadow-review` checks pass on the PR head, the 
 ## Station 4 — Human Sign-off & Mistake Log
 1. Wait for the owner's review and merge decision. Merge only if the owner explicitly approves that PR, and only under the delegated-merge conditions in `AGENTS.md` (approval recorded on the PR, same head, green CI, 6/6 Evidence Bundle, approving shadow review).
 2. Record the outcome: append a row to `log/shadow-agreement.md` with the shadow verdict next to the owner's decision, and update the current rate (`prompts/review.md`, step 9).
-3. If Andy catches a miss or disagrees with the shadow review, append a sanitized entry to `factory-core/log/mistakes.md`. On a second occurrence of the same pattern, propose a deterministic gate.
+3. If Andy catches a miss or disagrees with the shadow review, append a sanitized entry to `factory-core/log/mistakes.md`. On a second occurrence of the same pattern, propose a deterministic gate, show that the new check fails on the logged mistake, and update the rule-to-enforcement table (correction-to-gate ladder in `AGENTS.md`).

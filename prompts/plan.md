@@ -13,12 +13,12 @@ Use this to scope an idea, feature, bug or `factory`-labeled issue into a crisp 
 3. Read the code around the requested change. Reuse existing helpers instead of planning new ones.
 4. Write the plan:
    - **Intent:** one sentence on what this change achieves and why.
-   - **Success measure:** how success will be shown with a number, an output or an artifact that can be checked (for example a before and after measurement, a failing test that then passes, a plot). Vague goals such as "faster" or "cleaner" need a measurable form.
+   - **Success measure:** how success will be shown with a number, an output or an artifact that can be checked (for example a before and after measurement, a failing test that then passes, a plot). Vague goals such as "faster" or "cleaner" need a measurable form. When the goal is to improve a measured result, plan to use `prompts/measure-against-baseline.md`.
    - **Scope:** what is in scope, and what is explicitly out of scope.
    - **Files:** files to read and files expected to change.
    - **Approach:** the smallest clean change that satisfies the intent.
    - **Tests:** tests to add or update (a regression test is required for any bug fix).
-   - **Gates and evidence:** which commands, tests, sim runs, plots or screenshots will prove it works.
+   - **Gates and evidence:** which commands, tests, sim runs, plots or screenshots will prove it works. If the repository has `.factory/verification.md`, use it to choose them.
    - **Risk tier:** `low`, `medium`, `high` or `always-human`, with the reason. Round up when unsure.
    - **Open questions:** anything that needs a human decision before implementation.
 

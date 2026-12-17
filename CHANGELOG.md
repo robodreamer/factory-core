@@ -14,6 +14,24 @@ Which number to bump:
 
 When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
 
+## [0.7.0] - 2026-12-17
+
+Repo-agnostic versions of ideas from pstack (MIT, https://github.com/cursor/plugins/tree/main/pstack), written for factory-core so every repository with an adapter gets them. pstack is credited and is not a dependency. Adopters of 0.6.0 get it by updating their pin.
+
+### Added
+- `prompts/verification-guide.md`: create a provider-neutral verification guide at `.factory/verification.md`, with how an agent sets up, drives and checks the repository, a feature map, and the evidence it produces.
+- `prompts/maintain-verification-guide.md`: keep that guide and feature map in step with the code.
+- `prompts/measure-against-baseline.md`: measure an improvement against a recorded baseline, tied to the plan's success measure.
+- `prompts/decision-trail.md`: optional decision log for long-running, multi-phase or unattended runs.
+- `skills/README.md`: starts the planned `skills/` folder as an index of the reusable procedures, which live in `prompts/`.
+- Correction-to-gate ladder: a new check must be shown to fail on a real past mistake, and a rule-to-enforcement table pairs each agent rule with what enforces it.
+- Adapter template: `.factory/verification.md` in the repo map, and a "Verification guide" section.
+
+### Changed
+- `prompts/audit-prose.md`: step 4 now gives the with/without comparison procedure (rule fixed in advance, repeated runs, leak checks, grading without knowing the condition).
+- `review/checklist.md`: items for proof that a new check fails on a past mistake, baseline evidence for measured improvements, and keeping the verification guide current.
+- `prompts/plan.md`, `prompts/run-idea.md` and `log/mistakes.md`: point to the new procedures where they belong.
+
 ## [0.6.0] - 2026-12-17
 
 Lessons from the public livestream "Software factories, the future of engineering, and mindset with Lauren Tan" (11 Dec 2026) and from her public posts on X (@poteto): improve the loop before automating it, treat agent-facing prose as a cost, verify empirically, and state success in a measurable form. Adopters of 0.5.0 get it by updating their pin.

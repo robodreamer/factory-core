@@ -1,4 +1,4 @@
-# Factory Core: Canonical Agent Rules (v0.6.0)
+# Factory Core: Canonical Agent Rules (v0.7.0)
 
 These are the canonical rules for every repository that adopts `factory-core`, whichever model provider runs the agent. Read this file first, then read the repository's local `AGENTS.md` (its adapter) for the repo map, commands, local guardrails and definition of done.
 
@@ -45,6 +45,16 @@ When a mistake is corrected, pick the strongest form that fits, in this order:
 3. **Regression test**: pin it with a test that fails if it returns.
 4. **Review checklist**: add it to `review/checklist.md` if only judgment can catch it.
 5. **AGENTS.md prose**: write it as a rule here or in the local adapter, as the last resort.
+
+**Prove a new check.** When a fix adds a check (a lint rule, type check, import ban, test or CI rule), show that the check fails on a real past mistake: the commit, revert or review comment where it happened, or a minimal reproduction of it. Record that proof in the fix PR's Evidence Bundle. A check that has never been seen to fail is not yet known to catch anything.
+
+**Rule-to-enforcement table.** Keep a table that pairs each agent rule with what enforces it, in the core or the local adapter, in this shape:
+
+| Rule | Enforced by | Proof it fails on a past mistake |
+| --- | --- | --- |
+| `<rule>` | `<lint, type, test, CI check, checklist item, or "prose only">` | `<commit, PR or reproduction, or "not applicable">` |
+
+When a correction repeats a rule that was already written but not enforced, treat it as a recurrence and move it up the ladder in the same change. Drop a row once its rule no longer applies.
 
 Also look one step up: if the same kind of mistake keeps coming back through different doors, the fix may be the shape of the code (an API that cannot express the mistake, a clearer module boundary, deleting the dead code or legacy API that agents copy) rather than one more check.
 

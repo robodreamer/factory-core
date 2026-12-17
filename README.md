@@ -17,6 +17,8 @@ factory-core/
     checklist.md                # what a reviewer (agent or human) checks
     risk-tiers.md               # low / medium / high / always-human
     evidence-bundle.md          # what a PR must show before review
+  skills/
+    README.md                   # index of reusable procedures (they live in prompts/)
   prompts/
     plan.md                     # scope a crisp plan
     implement.md                # implement the approved plan on a branch
@@ -25,6 +27,10 @@ factory-core/
     run-idea.md                 # end-to-end recipe across the stations
     self-improve.md             # weekly pass: mistakes log to factory issues
     audit-prose.md              # audit agent-facing prose and move rules into checks
+    verification-guide.md       # create .factory/verification.md: run, drive and check a repo
+    maintain-verification-guide.md  # keep the verification guide and feature map current
+    measure-against-baseline.md # measure an improvement against a recorded baseline
+    decision-trail.md           # optional decision log for long or unattended runs
   log/
     mistakes.md                 # sanitized, generic mistake log
     shadow-agreement.md         # shadow verdict vs human decision, per PR
@@ -103,7 +109,7 @@ The check reads the comments live. After posting the review, re-run the failed c
 
 Other repositories opt in through the reusable workflows; see the PR Evidence Bundle gate and PR shadow review gate sections in `adapters/template/AGENTS.md`.
 
-Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
+Planned later, once the pilot shows what is used: `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
 
 ## Adopting the core in a repository
 
@@ -126,4 +132,4 @@ The core stays generic. Company code, names, paths, tickets, secrets and private
 
 ## Status
 
-v0.6.0. Shadow mode: a human reviews and signs off every PR.
+v0.7.0. Shadow mode: a human reviews and signs off every PR.
