@@ -9,9 +9,11 @@ Use this to scope an idea, feature, bug or `factory`-labeled issue into a crisp 
 
 ## Steps
 1. Read `factory-core/AGENTS.md`, then the repo's local `AGENTS.md`. Note local commands, gotchas and definition of done.
-2. Read the code around the requested change. Reuse existing helpers instead of planning new ones.
-3. Write the plan:
+2. **Restate the goal.** Before planning, write in your own words what the request is trying to achieve and what problem it solves. If the restatement and the request could disagree, list it under **Open questions** instead of guessing.
+3. Read the code around the requested change. Reuse existing helpers instead of planning new ones.
+4. Write the plan:
    - **Intent:** one sentence on what this change achieves and why.
+   - **Success measure:** how success will be shown with a number, an output or an artifact that can be checked (for example a before and after measurement, a failing test that then passes, a plot). Vague goals such as "faster" or "cleaner" need a measurable form.
    - **Scope:** what is in scope, and what is explicitly out of scope.
    - **Files:** files to read and files expected to change.
    - **Approach:** the smallest clean change that satisfies the intent.

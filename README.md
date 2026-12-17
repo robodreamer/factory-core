@@ -24,6 +24,7 @@ factory-core/
     review.md                   # shadow review pass
     run-idea.md                 # end-to-end recipe across the stations
     self-improve.md             # weekly pass: mistakes log to factory issues
+    audit-prose.md              # audit agent-facing prose and move rules into checks
   log/
     mistakes.md                 # sanitized, generic mistake log
     shadow-agreement.md         # shadow verdict vs human decision, per PR
@@ -125,4 +126,4 @@ The core stays generic. Company code, names, paths, tickets, secrets and private
 
 ## Status
 
-v0.5.0. Shadow mode: a human reviews and signs off every PR.
+v0.6.0. Shadow mode: a human reviews and signs off every PR.

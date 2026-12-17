@@ -60,3 +60,8 @@ This recipe only **files issues**. It never starts the work, opens a PR or merge
 - Never merge, never open a PR and never start the work from this recipe.
 - Never edit `log/mistakes.md` entries to make a count look better; a fixed slip stays in the log with its `recurred` value.
 - Keep every issue generic: no company details, private emails, local paths or private links.
+
+## Also check in the weekly pass
+
+- **Prose growth.** If rules, skills or prompts in the core grew since the last pass, or the same instruction keeps being repeated, propose a `factory` issue to run `prompts/audit-prose.md`.
+- **Automation readiness.** If an issue asks for a new automated trigger (a schedule, watcher or event), check "Automation triggers" in `AGENTS.md` first. If the loop is still low trust, propose the loop improvement instead of the trigger.

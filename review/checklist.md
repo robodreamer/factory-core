@@ -9,10 +9,13 @@ Used by both the reviewer agent (shadow mode) and human reviewers. Always read t
 ## 2. Gates
 - [ ] Did all required local gates and CI run and pass on the latest commit?
 - [ ] Are there new lint ignores, skipped tests or weakened assertions without a stated reason?
+- [ ] Does the change add prose (a rule, skill, prompt or doc line) where a check, type, script or generator could enforce the same thing? If so, say why prose is the right form.
 
 ## 3. Evidence bundle
 - [ ] Is every section of the Evidence Bundle filled out (`review/evidence-bundle.md`)?
 - [ ] Does the evidence actually prove the change works (test output, sim run, plot or screenshot), rather than just asserting it?
+- [ ] Was the behavior checked empirically (the code was run and the output read), and not only by reading the diff or by another agent's opinion?
+- [ ] If the plan named a success measure, does the evidence show it (before and after, or the passing check)?
 - [ ] Is `Not verified` honest about hardware, environment or edge-case gaps?
 - [ ] For hardware-dependent changes, does it say what was checked only in simulation?
 - [ ] For a PR handed off by another bot or agent: were the gates re-run by the receiving agent (not copied), and does the bundle say which of the author's claims were re-verified?
@@ -23,6 +26,7 @@ Used by both the reviewer agent (shadow mode) and human reviewers. Always read t
 
 ## 5. Tests and reuse
 - [ ] If this is a bug fix, is there a regression test that would have caught the bug?
+- [ ] Is the fix at the root cause, rather than a quick fix or workaround that later agents could copy?
 - [ ] Did the change duplicate an existing helper or pattern instead of reusing it?
 - [ ] Does it respect the repository's architectural boundaries?
 - [ ] Are public interfaces, units, frames or invariants clear and tested?
@@ -38,7 +42,7 @@ A shadow review comment has:
 - **Risk tier:** starts with `low` / `medium` / `high` / `always-human`, then why
 - **Always-human triggers:** `none`, or which ones (must agree with the tier: any trigger means `always-human`)
 - **Verdict:** starts with `APPROVE (shadow)` or `CHANGES REQUESTED (shadow)`. Only an approving verdict passes the gate, and a human still decides the merge.
-- **Findings:** concrete, file-referenced issues only (no nitpicks that belong in a linter), or `none`
+- **Findings:** concrete, file-referenced issues only (no nitpicks that belong in a linter), or `none`. Base findings on running the change and reading the evidence, not on rounds of abstract critique.
 - **Suggested gate:** (optional) if a finding could repeat, name the deterministic check that would catch it next time
 
 Write each field as `**Label:** text` (a list bullet is fine) or as a heading such as `### Findings`. Fields, headings and markers inside code fences, HTML comments and quotes are ignored. The newest shadow review comment decides, so after `CHANGES REQUESTED (shadow)` and a fix, post a follow-up shadow review. Comments from other authors never count.

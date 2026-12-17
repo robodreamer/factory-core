@@ -643,7 +643,12 @@ class VersioningTest(FixtureCase):
         self.assert_fails("[VER003]", "no release heading")
 
     def test_newest_changelog_release_must_match_version(self):
-        self.replace("CHANGELOG.md", "## [" + self.version + "] - 2026-12-13", "## [99.0.0] - 2026-12-13")
+        # Match the newest release heading whatever its date, so a new release does not break this test.
+        path = self.root / "CHANGELOG.md"
+        text = path.read_text(encoding="utf-8")
+        heading = "## [" + self.version + "] - "
+        self.assertIn(heading, text, "fixture precondition: newest release heading must exist")
+        path.write_text(text.replace(heading, "## [99.0.0] - ", 1), encoding="utf-8")
         self.assert_fails("[VER003]", "newest release 99.0.0 does not match VERSION " + self.version)
 
     def test_changelog_order_must_descend(self):

@@ -14,6 +14,23 @@ Which number to bump:
 
 When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
 
+## [0.6.0] - 2026-12-17
+
+Lessons from a second public discussion with the author of the pyramid, and from her public posts: improve the loop before automating it, treat agent-facing prose as a cost, verify empirically, and state success in a measurable form. Adopters of 0.5.0 get it by updating their pin.
+
+### Added
+- Principles P7 (improve the loop before automating it) and P8 (prose is a liability until it earns its place) in `AGENTS.md`.
+- "Automation triggers" section in `AGENTS.md`: before adding or widening a trigger, record loop quality, the trigger and its filter, the stop condition and the measure.
+- `prompts/audit-prose.md`: inventory, classify, propose and evaluate agent-facing prose, and move enforceable rules into checks.
+- Plan prompt: restate the goal in your own words, and name a measurable success measure.
+- Checklist items: prose added where a check would do, empirical verification, the success measure shown in evidence, and root-cause fixes.
+- Weekly self-improve pass: check prose growth and automation readiness.
+
+### Changed
+- Implement prompt: "smallest clean change" means the smallest root-cause fix, and property-based tests are preferred when a bug is one example of a general invariant.
+- Fix-to-green prompt: verify empirically by running the code and reading the output.
+- Shadow review findings are based on running the change and reading the evidence, not on rounds of abstract critique.
+
 ## [0.5.0] - 2026-12-13
 
 Pull requests opened by other bots enter the pipeline through a defined handoff. Adopters of 0.4.0 get it by updating their pin, and by adding the new line under `Factory intake` in their `AGENTS.md`.

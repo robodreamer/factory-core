@@ -5,7 +5,7 @@ Copy this file to the root of a repository and fill in the placeholders. Keep it
 ## Core
 
 - Read the `factory-core` canonical rules first: `AGENTS.md`, `review/checklist.md`, `review/risk-tiers.md`, `review/evidence-bundle.md`.
-- **Core version pin:** `factory-core` v0.5.0 (synced from commit `<sha>`). Update the pin deliberately, in its own PR.
+- **Core version pin:** `factory-core` v0.6.0 (synced from commit `<sha>`). Update the pin deliberately, in its own PR.
 - **Core location:** `<path or reference where this repo reads the core>`.
 
 Provider-specific files in this repo (if any) are thin shims that point to this file and to the core.

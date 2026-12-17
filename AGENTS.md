@@ -1,4 +1,4 @@
-# Factory Core: Canonical Agent Rules (v0.5.0)
+# Factory Core: Canonical Agent Rules (v0.6.0)
 
 These are the canonical rules for every repository that adopts `factory-core`, whichever model provider runs the agent. Read this file first, then read the repository's local `AGENTS.md` (its adapter) for the repo map, commands, local guardrails and definition of done.
 
@@ -12,6 +12,8 @@ Provider-specific files (for example a provider's own rules file or agent folder
 - **P4: One station at a time.** Hand over one pipeline step at a time (plan, implement, pass gates, review, approve), and judge each handover by an exit measure chosen before looking at results.
 - **P5: Generic core and work boundary.** Company-specific content never enters the core, the mistake log or examples. Work adapters live inside the company's own repositories and follow company policy.
 - **P6: Learn from every slip.** Log each caught mistake once in `log/mistakes.md`, then turn it into a gate, a doc line or a cleanup.
+- **P7: Improve the loop before automating it.** A "factory" is an automated trigger (a schedule, an event, a watcher) that starts a loop in which an agent writes and verifies a change. Add or widen a trigger only when that loop is already high trust: agents write good changes and verify them with gates and evidence, without a human finding the problems. Automating a low-trust loop only produces more slop for someone to review.
+- **P8: Prose is a liability until it earns its place.** Every rule, skill, prompt and doc line is read or injected again and again, so it costs tokens and can go stale. Prefer a check, a type, a script or a generator. Keep prose only for judgment that no check can make, keep it short, and review the core's own prose on a schedule (`prompts/audit-prose.md`).
 
 ## Workflow
 
@@ -44,12 +46,23 @@ When a mistake is corrected, pick the strongest form that fits, in this order:
 4. **Review checklist**: add it to `review/checklist.md` if only judgment can catch it.
 5. **AGENTS.md prose**: write it as a rule here or in the local adapter, as the last resort.
 
+Also look one step up: if the same kind of mistake keeps coming back through different doors, the fix may be the shape of the code (an API that cannot express the mistake, a clearer module boundary, deleting the dead code or legacy API that agents copy) rather than one more check.
+
 ## Cheap-by-default CI
 
 - Default PR gates stay fast and cheap: lint, format, types, unit tests and docs builds.
 - Expensive validation (long simulations, hardware-in-the-loop, large benchmarks, matrix builds) runs manually or on a schedule, not on every push.
 - Do not add new CI jobs, matrix dimensions or paid runners without saying why in the Evidence Bundle.
 - Gate commands should run from a clean checkout with one command, so any agent can run them.
+
+## Automation triggers
+
+Before adding a new automated trigger, or letting an existing one start more work on its own, record on the PR or issue:
+
+1. **Loop quality:** which gates and evidence already let the loop catch bad changes without a human. If the answer is "a human reviews everything", improve the loop first (P7).
+2. **Trigger and filter:** what starts the loop, and how often it can fire. Filter events so the trigger cannot start runs on noise.
+3. **Stop condition:** who reviews the result and what stops a bad run from merging. Shadow mode and the delegated-merge rules still apply to every PR a trigger starts.
+4. **Measure:** how the owner will tell whether the automation helped (for example repeated corrections, reverts, human fix-ups), decided before it runs.
 
 ## Private-context hygiene
 
