@@ -16,7 +16,7 @@ When to bump: every merged PR that changes a shipped file (rules, prompts, `revi
 
 ## [0.6.0] - 2026-12-17
 
-Lessons from a second public discussion with the author of the pyramid, and from her public posts: improve the loop before automating it, treat agent-facing prose as a cost, verify empirically, and state success in a measurable form. Adopters of 0.5.0 get it by updating their pin.
+Lessons from the public livestream "Software factories, the future of engineering, and mindset with Lauren Tan" (11 Dec 2026) and from her public posts on X (@poteto): improve the loop before automating it, treat agent-facing prose as a cost, verify empirically, and state success in a measurable form. Adopters of 0.5.0 get it by updating their pin.
 
 ### Added
 - Principles P7 (improve the loop before automating it) and P8 (prose is a liability until it earns its place) in `AGENTS.md`.
