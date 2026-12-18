@@ -126,4 +126,4 @@ The core stays generic. Company code, names, paths, tickets, secrets and private
 
 ## Status
 
-v0.6.0. Shadow mode: a human reviews and signs off every PR.
+v0.7.0. Shadow mode: a human reviews and signs off every PR.

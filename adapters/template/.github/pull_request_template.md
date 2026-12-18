@@ -8,7 +8,7 @@
 <!-- Commands run and results: lint, types, tests, docs, repo-specific checks (e.g. `pixi run verify-agent`), and CI status on the latest commit. Add one result line for every local-only gate in the CI parity table of AGENTS.md: the command and its result, or "not run" and why. -->
 
 ## Evidence
-<!-- Test output, sim run, plot or screenshot that proves it works. For hardware-dependent changes, note what was verified in simulation and what needs real hardware. -->
+<!-- Test output, sim run, plot or screenshot that proves it works. For hardware-dependent changes, note what was verified in simulation and what needs real hardware. Invariants / spec verified: name the specs and invariants this change touches and how each was checked, or write "none touched". For a rewrite or refactor, name its boundary and the behavioral or regression gates that show behavior is unchanged. -->
 
 ## Risk tier
 <!-- low / medium / high / always-human, and why. Round up when unsure. Name any always-human trigger touched. -->

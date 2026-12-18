@@ -16,12 +16,14 @@ Ideas and bug reports that arrive outside an issue skip this station.
    - **Files:** expected files to read/edit.
    - **Gates & evidence:** which commands/tests/plots/scenarios will prove it works.
    - **Risk tier:** `low`, `medium`, `high`, or `always-human` (round up if unsure).
+   - **Rewrite or refactor, if one is proposed:** the boundary (which files and modules are rewritten and which are not), the behavior that must stay the same, and the behavioral and regression gates that prove it. See "Bounded rewrites" in `review/risk-tiers.md`.
 
 ## Station 2 — Implement & Pass Gates
 1. Work on a dedicated feature branch.
-2. Implement the smallest clean change that satisfies the plan.
-3. Add or update tests (regression test required for any bug fix).
-4. Run the repo's verification command(s) (e.g., `pixi run verify-agent`, `pytest`, lint, docs) and loop until every gate is green.
+2. Implement the smallest clean change that satisfies the plan. A rewrite or refactor is allowed when the plan bounds it (see Station 1); keep it inside the planned boundary and separate behavior-preserving steps from behavior changes in the commits or the PR text.
+3. For a rewrite or refactor, run the behavioral and regression gates named in the plan (existing tests, characterization tests written before the rewrite, property-based tests) and show in the Evidence Bundle that behavior is unchanged where it should be.
+4. Add or update tests (regression test required for any bug fix).
+5. Run the repo's verification command(s) (e.g., `pixi run verify-agent`, `pytest`, lint, docs) and loop until every gate is green.
 
 ## Inbound handoff
 A pull request opened by another bot, agent or collaborator and handed over for review and merge enters the pipeline at Station 3. It gets the same gates, Evidence Bundle and shadow review as work this pipeline started, and the receiving agent does not take the original author's word for any of it.

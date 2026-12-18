@@ -856,6 +856,50 @@ class InboundHandoffTest(FixtureCase):
         self.assert_fails("review/checklist.md:1: [TPL003]", "section '3. Evidence bundle' must state 'handed off by another bot or agent'")
 
 
+class Dec17IdeasTest(FixtureCase):
+    """The refactor, bounded-rewrite, invariant and paired-measure text stays in place."""
+
+    def test_refactor_ladder_text_must_stay(self):
+        self.replace("AGENTS.md", "**Refactor the code agents imitate.**", "**Refactors.**")
+        self.assert_fails("AGENTS.md:1: [POL003]", "section 'Correction-to-gate ladder' must state 'refactor the code agents imitate'")
+
+    def test_durable_shell_text_must_stay(self):
+        self.replace("AGENTS.md", "are the durable shell of a repository", "matter")
+        self.assert_fails("[POL003]", "'durable shell'")
+
+    def test_paired_measure_text_must_stay(self):
+        self.replace("AGENTS.md", "with a quality measure", "with another measure")
+        self.replace("AGENTS.md", "the quality measures do not", "the other measures do not")
+        self.assert_fails("AGENTS.md:1: [POL003]", "section 'Automation triggers' must state 'quality measure'")
+
+    def test_bounded_rewrites_section_must_stay(self):
+        self.replace("review/risk-tiers.md", "## Bounded rewrites", "## Rewrites")
+        self.assert_fails("review/risk-tiers.md:1: [POL002]", "'Bounded rewrites'")
+
+    def test_bounded_rewrites_gates_must_stay(self):
+        self.replace("review/risk-tiers.md", "behavioral and regression gates cover", "tests cover")
+        self.assert_fails("[POL003]", "'behavioral and regression gates'")
+
+    def test_mistake_log_refactor_text_must_stay(self):
+        self.replace("log/mistakes.md", "**Refactoring is a first-class fix.**", "**Refactoring.**")
+        self.assert_fails("log/mistakes.md:1: [POL003]", "'refactoring is a first-class fix'")
+
+    def test_weekly_pass_paired_measures_must_stay(self):
+        self.replace("prompts/self-improve.md", "**Throughput and quality together.**", "**Measures.**")
+        self.assert_fails("prompts/self-improve.md:1: [POL003]", "'throughput and quality together'")
+
+    def test_checklist_invariants_item_must_stay(self):
+        self.replace("review/checklist.md", "Invariants / spec verified:", "Specs:")
+        self.assert_fails("review/checklist.md:1: [TPL003]", "section '5. Tests and reuse' must state 'invariants / spec verified'")
+
+    def test_pr_templates_invariants_guidance_must_stay(self):
+        for name in ("adapters/template/.github/pull_request_template.md", "adapters/template/PULL_REQUEST_TEMPLATE.md"):
+            with self.subTest(name=name):
+                self.setUp()
+                self.replace(name, "Invariants / spec verified:", "Checks:")
+                self.assert_fails(name + ":1: [TPL003]", "section 'Evidence' must state 'invariants / spec verified'")
+
+
 class CliTest(unittest.TestCase):
     def test_bad_root_exits_2(self):
         code, out = run_checker(REPO / "no-such-dir")

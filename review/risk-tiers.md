@@ -9,6 +9,17 @@ Rule of thumb: **round up when unsure.** If a change sits between two tiers, or 
 | **high** | Solver behavior, numerical changes, public API changes | Human, after a deeper verification pass | Human |
 | **always-human** | Release/publish scripts, credentials or secrets, CI/deploy configuration, anything touching safety limits, factory-core's own rules and gates, any change that loosens a gate | Human only | Human only |
 
+## Bounded rewrites
+
+A rewrite or large refactor is a normal, allowed kind of change. It is not off-limits, and it is not automatically high risk just because it replaces code. Judge it by what it changes and by the gates that back it:
+
+- **Scope:** the plan names the boundary (which files and modules) and the behavior that must stay the same.
+- **Gates:** behavioral and regression gates cover that behavior: existing tests, characterization tests written before the rewrite, property-based tests for invariants, and the repository's verification command. The Evidence Bundle shows them passing before and after, or says in `Not verified` where coverage is missing.
+- **Tier:** a bounded rewrite backed by those gates takes the tier of the behavior it touches. A behavior-preserving rewrite of internal code covered by tests is `low` or `medium`. A rewrite that changes solver behavior, numerical results or a public API is `high`.
+- **Not bounded:** a rewrite with no stated boundary, no behavioral gates, or gates that were weakened to make it pass is rounded up, and a weakened gate makes it `always-human`.
+
+Specs and invariants are the durable part: a rewrite may replace the code underneath them, but it does not change them unless the plan says so and the owner approves.
+
 ## Always-human triggers
 
 A PR is **always-human** if it touches any of:

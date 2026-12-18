@@ -4,6 +4,8 @@ Log each caught slip once (about 30 seconds). Keep every entry **generic and san
 
 Rule of thumb: **a second occurrence of the same pattern triggers a deterministic gate** (lint rule, test, import ban or CI check).
 
+**Refactoring is a first-class fix.** When the slip comes from agents imitating confusing, duplicated or outdated code, refactoring or rewriting that code counts as a full fix, equal to a gate or a rule. Agents read the codebase far more than prompts and rules, so cleaning up the code they copy prevents the repeat better than adding `AGENTS.md` lines. Record it with `kind: cleanup`, describe the refactor in `fix`, and add a regression test where one fits.
+
 ## Entry schema
 
 ```yaml
@@ -32,7 +34,7 @@ Rule of thumb: **a second occurrence of the same pattern triggers a deterministi
 ## Workflow
 
 1. **Log immediately** when a slip is caught. A slip that is not logged will repeat.
-2. **Second occurrence triggers a gate.** Pick the strongest fix on the correction-to-gate ladder in `AGENTS.md`.
+2. **Second occurrence triggers a gate.** Pick the strongest fix on the correction-to-gate ladder in `AGENTS.md`, and consider refactoring the code agents imitate before adding prose.
 3. **Weekly pass.** Count entries by kind, pattern and repo. Run the recipe in [prompts/self-improve.md](../prompts/self-improve.md). Pick the top pattern and write a bounded brief an agent can act on: **evidence**, **likely cause**, **bounded change**, and the **test** that keeps it fixed.
 4. **Look at the owner, not only the agents.** Patterns like `skipped-gate` or `unverified-assumption` can point to human habits too.
 5. **Keep it generic.** Work-specific entries are stripped of company details, or kept in the work adapter.

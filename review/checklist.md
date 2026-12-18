@@ -30,6 +30,8 @@ Used by both the reviewer agent (shadow mode) and human reviewers. Always read t
 - [ ] Did the change duplicate an existing helper or pattern instead of reusing it?
 - [ ] Does it respect the repository's architectural boundaries?
 - [ ] Are public interfaces, units, frames or invariants clear and tested?
+- [ ] Invariants / spec verified: does the PR name the specs and invariants it touches, and show with gates or evidence that each still holds? If it changes a spec or invariant on purpose, is that stated and approved by the owner? The code underneath may be replaced; the spec and invariants are the durable part.
+- [ ] If the PR rewrites or refactors code, is it bounded (a stated boundary, the behavior that must stay the same, and behavioral or regression gates that show it), and is its tier set by that behavior rather than by its size?
 
 ## 6. Private-context hygiene
 - [ ] Are the diff, commit messages and PR text free of local paths, private integration details, credentials, branch-cleanup logs and customer- or company-specific notes?

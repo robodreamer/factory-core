@@ -14,6 +14,18 @@ Which number to bump:
 
 When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
 
+## [0.7.0] - 2026-12-18
+
+Ideas from public posts on X by Lauren Tan (@poteto) on 17 Dec 2026: rewrites and refactors are good fixes, rewrites should be bounded rather than avoided, specs and invariants are the durable part while code is replaceable, and throughput counts only together with quality. Adopters of 0.6.0 get it by updating their pin. The new template guidance and checklist items do not change the six required Evidence Bundle sections or any gate.
+
+### Added
+- Correction-to-gate ladder in `AGENTS.md`: refactoring the code agents imitate is a first-class fix, equal to a gate or a rule, because agents read the codebase far more than prompts and rules. `log/mistakes.md` and `prompts/self-improve.md` say the same for remediation: choose a refactor over another `AGENTS.md` line when the slip comes from copied code.
+- "Bounded rewrites" section in `review/risk-tiers.md`: a rewrite is allowed and tiered by the behavior it touches, when the plan states its boundary and the behavior that must stay the same and behavioral or regression gates back it. `prompts/run-idea.md` (Station 1 and Station 2) adds the rewrite fields to the plan and the gates to run.
+- Principle P2 in `AGENTS.md`: specs, invariants and the checks that enforce them are the durable shell, co-designed with humans, and the code underneath is replaceable.
+- Review checklist (`review/checklist.md`, section 5): an "Invariants / spec verified" item and a bounded-rewrite item. Both PR templates in `adapters/template/` ask in the `Evidence` guidance for "Invariants / spec verified".
+- Throughput and quality together: the "Automation triggers" measure in `AGENTS.md` pairs meaningful shipped changes with regressions, reverts and mistake-log rates, and the weekly pass in `prompts/self-improve.md` reports both side by side.
+- `scripts/check_docs.py` (`POL003`) keeps the new ladder text, the bounded-rewrites section, the checklist items, the template guidance and the paired-measure text in place.
+
 ## [0.6.0] - 2026-12-17
 
 Lessons from the public livestream "Software factories, the future of engineering, and mindset with Lauren Tan" (11 Dec 2026) and from her public posts on X (@poteto): improve the loop before automating it, treat agent-facing prose as a cost, verify empirically, and state success in a measurable form. Adopters of 0.5.0 get it by updating their pin.

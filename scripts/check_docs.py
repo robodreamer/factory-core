@@ -89,6 +89,9 @@ TEMPLATE_PHRASES = [
     ("review/evidence-bundle.md", "Rules", ["local-only", "ci parity"], False),
     ("adapters/template/AGENTS.md", "Factory intake", ["inbound handoff", "6/6 evidence bundle"], False),
     ("review/checklist.md", "3. Evidence bundle", ["handed off by another bot or agent", "re-run"], False),
+    ("review/checklist.md", "5. Tests and reuse", ["invariants / spec verified", "bounded"], False),
+    ("adapters/template/.github/pull_request_template.md", "Evidence", ["invariants / spec verified"], True),
+    ("adapters/template/PULL_REQUEST_TEMPLATE.md", "Evidence", ["invariants / spec verified"], True),
 ]
 # The Evidence Bundle doc embeds the same six sections inside a fenced block.
 EVIDENCE_DOC = "review/evidence-bundle.md"
@@ -160,6 +163,12 @@ POLICY_REQUIREMENTS = [
         ],
     ),
     ("intake.md", "Handed-off pull requests", ["inbound handoff", "station 3", "6/6 evidence bundle"]),
+    ("AGENTS.md", "Correction-to-gate ladder", ["refactor the code agents imitate", "first-class fix"]),
+    ("AGENTS.md", "Principles", ["durable shell"]),
+    ("AGENTS.md", "Automation triggers", ["throughput measure", "quality measure"]),
+    ("review/risk-tiers.md", "Bounded rewrites", ["not off-limits", "behavioral and regression gates", "tier of the behavior it touches"]),
+    ("log/mistakes.md", "Mistake Log", ["refactoring is a first-class fix"]),
+    ("prompts/self-improve.md", "Also check in the weekly pass", ["throughput and quality together"]),
 ]
 
 VERSION_FILE = "VERSION"

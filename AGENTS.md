@@ -1,4 +1,4 @@
-# Factory Core: Canonical Agent Rules (v0.6.0)
+# Factory Core: Canonical Agent Rules (v0.7.0)
 
 These are the canonical rules for every repository that adopts `factory-core`, whichever model provider runs the agent. Read this file first, then read the repository's local `AGENTS.md` (its adapter) for the repo map, commands, local guardrails and definition of done.
 
@@ -7,7 +7,7 @@ Provider-specific files (for example a provider's own rules file or agent folder
 ## Principles
 
 - **P1: Plain files.** Rules live in plain Markdown files, shell scripts and CI checks that any agent can read. Provider-specific files only point to them.
-- **P2: Gates over guidance.** A correction is done when it is a check (lint rule, type check, import ban, test or CI rule), not another line of advice. Never add escape hatches (`noqa`, `type: ignore`, skipped tests) without an explicit reason in the PR Evidence Bundle.
+- **P2: Gates over guidance.** A correction is done when it is a check (lint rule, type check, import ban, test or CI rule), not another line of advice. Never add escape hatches (`noqa`, `type: ignore`, skipped tests) without an explicit reason in the PR Evidence Bundle. Specs, invariants and the checks that enforce them are the durable shell of a repository, co-designed with humans; the code underneath is replaceable, including by a bounded rewrite (see `review/risk-tiers.md`). A change may replace the code freely, but it keeps the shell intact or changes it deliberately, with the owner's approval.
 - **P3: Evidence-based review.** Review proof, not just diffs. Every PR arrives with an Evidence Bundle (`review/evidence-bundle.md`): test results, sim runs, plots or screenshots. Collaborators' PRs use the same template, gates and risk tiering.
 - **P4: One station at a time.** Hand over one pipeline step at a time (plan, implement, pass gates, review, approve), and judge each handover by an exit measure chosen before looking at results.
 - **P5: Generic core and work boundary.** Company-specific content never enters the core, the mistake log or examples. Work adapters live inside the company's own repositories and follow company policy.
@@ -48,6 +48,8 @@ When a mistake is corrected, pick the strongest form that fits, in this order:
 
 Also look one step up: if the same kind of mistake keeps coming back through different doors, the fix may be the shape of the code (an API that cannot express the mistake, a clearer module boundary, deleting the dead code or legacy API that agents copy) rather than one more check.
 
+**Refactor the code agents imitate.** Agents read the codebase far more than the rules, so confusing or duplicated code teaches the same mistake again, and another `AGENTS.md` line rarely stops that. A refactor that makes the confusing code clear, or removes the example agents copy, is a first-class fix, equal to a gate or a rule. Choose it when the mistake comes from imitating existing code, and still pin the behavior with a regression test where one fits.
+
 ## Cheap-by-default CI
 
 - Default PR gates stay fast and cheap: lint, format, types, unit tests and docs builds.
@@ -62,7 +64,7 @@ Before adding a new automated trigger, or letting an existing one start more wor
 1. **Loop quality:** which gates and evidence already let the loop catch bad changes without a human. If the answer is "a human reviews everything", improve the loop first (P7).
 2. **Trigger and filter:** what starts the loop, and how often it can fire. Filter events so the trigger cannot start runs on noise.
 3. **Stop condition:** who reviews the result and what stops a bad run from merging. Shadow mode and the delegated-merge rules still apply to every PR a trigger starts.
-4. **Measure:** how the owner will tell whether the automation helped (for example repeated corrections, reverts, human fix-ups), decided before it runs.
+4. **Measure:** how the owner will tell whether the automation helped, decided before it runs. Pair a throughput measure (meaningful shipped changes, such as user-facing improvements or releases, not the raw PR count) with a quality measure (regressions, reverts, repeated entries in the mistake log, human fix-ups). The automation step is a success only when throughput holds or rises and the quality measures do not get worse.
 
 ## Private-context hygiene
 
