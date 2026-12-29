@@ -13,6 +13,8 @@ Checks:
   INT  intake contract: issue form, its adapter copy and the docs that reference it
   POL  policy text: delegated-merge rule and self-edit guard stay in place
   SHA  log/shadow-agreement.md rows follow the schema and the stated rate matches the rows
+  DEC  decision skills and their wiring into recipes and the adapter
+  PRN  pruning annotations: enforcing checks exist and covered instructions are removed
   VER  VERSION, AGENTS.md header, CHANGELOG.md, adapter pin and README status agree
 
 Exit code 0 when clean, 1 when any error is found. Every error is printed as
@@ -874,6 +876,72 @@ def check_versioning(root: Path, docs: dict[Path, Doc], report: Report) -> None:
         report.add(CHANGELOG, releases[0][0], "VER003", f"newest release {newest} does not match {VERSION_FILE} {version}")
 
 
+
+DECISION_REQUIREMENTS = [
+    ("skills/design-principles.md", "Steps", ["only the owner approves", "ask the owner"]),
+    ("skills/design-principles.md", "Template", ["prefer:", "over:"]),
+    ("skills/project-goals.md", "Steps", ["every subsystem", "only the owner approves"]),
+    ("skills/project-goals.md", "Template", ["overall project", "subsystems", "baseline", "target"]),
+    ("skills/empirical-research.md", "Steps", ["design-principles.md", "project-goals.md", "evidence"]),
+    ("skills/calibrate-decisions.md", "Steps", ["before seeing the owner's choice", "agents never grant themselves more autonomy"]),
+    ("prompts/run-idea.md", "Station 1 — Scope & Plan", ["skills/empirical-research.md", "skills/calibrate-decisions.md"]),
+    ("prompts/plan.md", "Steps", ["skills/empirical-research.md"]),
+    ("prompts/audit-prose.md", "Prune instructions already enforced by checks", ["scripts/prune_skills.py", "--apply"]),
+    ("adapters/template/AGENTS.md", "Project decisions", [".factory/project/design-principles.md", ".factory/project/project-goals.md"]),
+    ("adapters/coordinated-projects.md", "Coordinated Projects", ["coordinator project", "specialized projects", "collaborators"]),
+]
+
+
+def check_decisions(root: Path, docs: dict[Path, Doc], report: Report) -> None:
+    for name, section, phrases in DECISION_REQUIREMENTS:
+        path = root / name
+        if not path.is_file():
+            report.add(name, 1, "DEC001", "required decision or coordination file is missing")
+            continue
+        doc = docs.get(path.resolve()) or Doc(root, path)
+        body = section_body(doc, section, raw=(section == "Template"))
+        if body is None:
+            report.add(name, 1, "DEC002", f"missing required section '{section}'")
+            continue
+        folded = re.sub(r"\s+", " ", re.sub(r"[*`]", "", body)).lower()
+        for phrase in phrases:
+            if phrase.lower() not in folded:
+                report.add(name, 1, "DEC003", f"section '{section}' must state '{phrase}'")
+
+
+def check_skill_pruning(root: Path, report: Report) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("factory_prune_skills", Path(__file__).with_name("prune_skills.py"))
+    if spec is None or spec.loader is None:
+        report.add("scripts/prune_skills.py", 1, "PRN001", "cannot load the skill pruning script")
+        return
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+
+    resolved = root.resolve()
+    errors: list[str] = []
+    paths = [p for p in module.DEFAULT_PATHS if (resolved / p).exists()]
+    for doc in module.collect(resolved, paths, errors):
+        _lines, removals, _messages = module.scan_file(resolved, doc, errors)
+        for start, _end in removals:
+            report.add(
+                doc.relative_to(resolved).as_posix(), start + 1, "PRN002",
+                "instruction is marked as enforced by a check; remove it with scripts/prune_skills.py --apply",
+            )
+    for error in errors:
+        match = re.match(r"(.+?):(\d+): (.*)", error)
+        if match:
+            report.add(match.group(1), int(match.group(2)), "PRN001", match.group(3))
+        else:
+            report.add("scripts/prune_skills.py", 1, "PRN001", error)
+
+
 def run(root: Path) -> Report:
     report = Report()
     docs = {p.resolve(): Doc(root, p) for p in find_markdown(root)}
@@ -887,6 +955,8 @@ def run(root: Path) -> Report:
     check_policy(root, docs, report)
     check_shadow_agreement(root, report)
     check_versioning(root, docs, report)
+    check_decisions(root, docs, report)
+    check_skill_pruning(root, report)
     return report
 
 

@@ -10,6 +10,7 @@ Use this to scope an idea, feature, bug or `factory`-labeled issue into a crisp 
 ## Steps
 1. Read `factory-core/AGENTS.md`, then the repo's local `AGENTS.md`. Note local commands, gotchas and definition of done.
 2. **Restate the goal.** Before planning, write in your own words what the request is trying to achieve and what problem it solves. If the restatement and the request could disagree, list it under **Open questions** instead of guessing.
+   If the target repo has project design principles or goals in `.factory/project/`, evaluate the request with [skills/empirical-research.md](../skills/empirical-research.md) and tie the plan's success measure to the relevant project and subsystem goals.
 3. Read the code around the requested change. Reuse existing helpers instead of planning new ones.
 4. Write the plan:
    - **Intent:** one sentence on what this change achieves and why.
