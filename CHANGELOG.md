@@ -14,6 +14,20 @@ Which number to bump:
 
 When to bump: every merged PR that changes a shipped file (rules, prompts, `review/`, `scripts/`, workflows, templates, intake, adapters) bumps `VERSION` and adds its entry under the new version heading in the same PR. A PR that only appends rows to `log/` or only changes tests needs no bump. A release heading is `## [x.y.z] - YYYY-MM-DD`, with newer versions above older ones.
 
+## [0.7.0] - 2026-12-29
+
+Lessons from Lauren Tan's public posts on X (@poteto) on 28 Dec 2026: teach agents durable decision-making, compare their decisions with the owner's before widening autonomy, and rely on early mechanical checks instead of repeated instructions. Adopters of 0.6.0 get it by updating their pin and optionally filling in the project decision templates.
+
+### Added
+- `skills/design-principles.md`, `skills/project-goals.md` and `skills/empirical-research.md`: generic templates for recording project principles and success measures, and for testing new ideas against them with evidence.
+- `skills/calibrate-decisions.md`: compare independent agent decisions with the owner's before the owner widens autonomy.
+- `scripts/prune_skills.py`: flag instructions covered by checks and remove only explicitly marked ones; `scripts/check_docs.py` fails on invalid or unapplied pruning annotations (codes `PRN001` and `PRN002`).
+- `adapters/coordinated-projects.md`: optional layout with a coordinator project, specialized projects and collaborators.
+
+### Changed
+- Run-idea and plan prompts evaluate new ideas against the project's principles and goals when those files exist.
+- Prose audit and weekly self-improve pass include pruning; the correction-to-gate ladder prefers the earliest enforceable check.
+
 ## [0.6.0] - 2026-12-17
 
 Lessons from the public livestream "Software factories, the future of engineering, and mindset with Lauren Tan" (11 Dec 2026) and from her public posts on X (@poteto): improve the loop before automating it, treat agent-facing prose as a cost, verify empirically, and state success in a measurable form. Adopters of 0.5.0 get it by updating their pin.

@@ -1,4 +1,4 @@
-# Factory Core: Canonical Agent Rules (v0.6.0)
+# Factory Core: Canonical Agent Rules (v0.7.0)
 
 These are the canonical rules for every repository that adopts `factory-core`, whichever model provider runs the agent. Read this file first, then read the repository's local `AGENTS.md` (its adapter) for the repo map, commands, local guardrails and definition of done.
 
@@ -36,6 +36,10 @@ During shadow mode an agent may merge a pull request only when the owner has ask
 
 The agent then merges with the repository's merge method in a way that keeps the approved author and committer identity (for example, a fast-forward push from a clone configured with the allowlisted identity, not a web or API merge that stamps another committer), and deletes the branch. If any condition fails, the agent stops and reports what is missing instead of merging.
 
+## Project decisions
+
+An adopting repository can define how agents decide for its owner with three skills: [design principles](skills/design-principles.md), [project goals](skills/project-goals.md) and [empirical research](skills/empirical-research.md). The owner stays involved at first; agents get more autonomy only through [decision calibration](skills/calibrate-decisions.md).
+
 ## Correction-to-gate ladder
 
 When a mistake is corrected, pick the strongest form that fits, in this order:
@@ -47,6 +51,8 @@ When a mistake is corrected, pick the strongest form that fits, in this order:
 5. **AGENTS.md prose**: write it as a rule here or in the local adapter, as the last resort.
 
 Also look one step up: if the same kind of mistake keeps coming back through different doors, the fix may be the shape of the code (an API that cannot express the mistake, a clearer module boundary, deleting the dead code or legacy API that agents copy) rather than one more check.
+
+Prefer the earliest point that can enforce the rule. Once a check fully enforces an existing instruction, remove that instruction according to [prompts/audit-prose.md](prompts/audit-prose.md).
 
 ## Cheap-by-default CI
 

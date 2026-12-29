@@ -18,6 +18,24 @@ Use this to shrink the rules, skills, prompts and docs that agents read, and to 
 5. **Open a PR** with the changes and an Evidence Bundle. List what was deleted, what moved into a check, and what was kept and why.
 6. **Turn recurring failures into checks**, not new prose.
 
+## Prune instructions already enforced by checks
+
+Choose the earliest enforceable point: architecture or types first, then checks the agent runs locally while editing, then CI, and only then review or prose.
+
+1. Run `python3 scripts/prune_skills.py` in the core. For an adopting repository, run the same script with `--root <repo>` followed by its agent-facing Markdown files or directories, relative to that root.
+2. Review each `REVIEW` line: it mentions a check, but may only explain how to run it. These lines are never removed automatically. Also look for instructions that repeat checks without naming them.
+3. When a check enforces an entire instruction, confirm the check is active and fails on a violation. Keep any rationale or exception the check cannot express as a separate sentence. Mark the remaining redundant paragraph or list item by putting an annotation on the line directly above it:
+
+```markdown
+<!-- enforced-by: tests/test_layers.py -->
+- Keep the user interface from importing the storage layer.
+```
+
+4. Remove the marked instructions with `python3 scripts/prune_skills.py --apply` (plus the same root and paths) and include the deletion in the prose-audit PR. The script refuses to change any file if a referenced check is missing. `python3 scripts/prune_skills.py --check` fails while marked instructions remain.
+5. When adding a check, run this pass in the same PR. Before removing or weakening a check, restore any instruction that the check had replaced, or replace the check with an equivalent one.
+
+Keep the remaining skills focused on decisions that need judgment: design principles, project goals and evaluating new ideas.
+
 ## Rules
 - This audit proposes changes; it does not merge them. Edits to the core's own rules and gates are always-human (`review/risk-tiers.md`).
 - Never delete a rule that a gate, template or policy check requires without updating that check in the same PR and saying so.

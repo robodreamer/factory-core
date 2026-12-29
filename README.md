@@ -17,6 +17,11 @@ factory-core/
     checklist.md                # what a reviewer (agent or human) checks
     risk-tiers.md               # low / medium / high / always-human
     evidence-bundle.md          # what a PR must show before review
+  skills/
+    design-principles.md        # template: durable principles for project decisions
+    project-goals.md            # template: success measures for the project and subsystems
+    empirical-research.md       # test new ideas against principles and goals with evidence
+    calibrate-decisions.md      # compare agent and owner decisions before widening autonomy
   prompts/
     plan.md                     # scope a crisp plan
     implement.md                # implement the approved plan on a branch
@@ -29,11 +34,13 @@ factory-core/
     mistakes.md                 # sanitized, generic mistake log
     shadow-agreement.md         # shadow verdict vs human decision, per PR
   scripts/
+    prune_skills.py             # flag or remove instructions already enforced by checks
     check_docs.py               # docs, link, mistake-log and template checks (CI gate)
     check_commit_identity.sh    # author and committer email allowlist gate (CI gate)
     check_evidence_bundle.py    # PR Evidence Bundle gate: six sections, filled out (CI gate)
     check_shadow_review.py      # PR shadow review gate: structured review comment, approving verdict (CI gate)
   tests/
+    test_decisions_and_pruning.py  # decision skill wiring and skill pruning tests
     test_check_docs.py          # unittest suite for the checker, incl. broken fixtures
     test_check_commit_identity.py  # unittest suite for the identity gate (temporary git repos)
     test_check_evidence_bundle.py  # unittest suite for the bundle gate and its workflow
@@ -46,6 +53,7 @@ factory-core/
     ISSUE_TEMPLATE/
       factory.yml               # "Factory task" issue form: applies the `factory` label
   adapters/
+    coordinated-projects.md     # optional layout: coordinator and specialized projects
     template/
       AGENTS.md                 # starter repo adapter with core version pin
       PULL_REQUEST_TEMPLATE.md  # v0.1 PR template (kept for reference)
@@ -103,7 +111,7 @@ The check reads the comments live. After posting the review, re-run the failed c
 
 Other repositories opt in through the reusable workflows; see the PR Evidence Bundle gate and PR shadow review gate sections in `adapters/template/AGENTS.md`.
 
-Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
+Planned later, once the pilot shows what is used: `gates/` (shared configs and a changed-files check planner) and `ci/` (reusable, cheap-by-default workflows).
 
 ## Adopting the core in a repository
 
@@ -114,7 +122,8 @@ Planned later, once the pilot shows what is used: `skills/`, `gates/` (shared co
 5. Enforce the Evidence Bundle in CI with the reusable `evidence-bundle.yml` workflow (or run `scripts/check_evidence_bundle.py` locally).
 6. Require the shadow review comment in CI with the reusable `shadow-review.yml` workflow (or run `scripts/check_shadow_review.py` locally).
 7. Opt in to intake: create the `factory` label, copy `adapters/template/.github/ISSUE_TEMPLATE/factory.yml` to `.github/ISSUE_TEMPLATE/factory.yml`, and ask the owner to register the repository (see the [intake contract](intake.md)).
-8. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
+8. Optionally, create the project's design principles and goals from [skills/design-principles.md](skills/design-principles.md) and [skills/project-goals.md](skills/project-goals.md), as described under Project decisions in the adapter template.
+9. If the repository uses provider-specific files, keep them as thin shims that point to `AGENTS.md`.
 
 ## Principles
 
@@ -126,4 +135,4 @@ The core stays generic. Company code, names, paths, tickets, secrets and private
 
 ## Status
 
-v0.6.0. Shadow mode: a human reviews and signs off every PR.
+v0.7.0. Shadow mode: a human reviews and signs off every PR.
